@@ -1,7 +1,7 @@
 import marimo
 
 __generated_with = "0.25.2"
-app = marimo.App(width="medium")
+app = marimo.App(width="medium", layout_file="layouts/question_2.slides.json")
 
 
 @app.cell
@@ -57,7 +57,6 @@ def _(data_day, data_hour):
         .agg(["mean", "median", "count", "sum"])
         .reset_index()
     )
-
 
     return hour_data, month_data, weathersit_data, weekday_data, year_data
 
