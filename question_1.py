@@ -1,6 +1,6 @@
 import marimo
 
-__generated_with = "0.26.0"
+__generated_with = "0.26.1"
 app = marimo.App(width="medium", layout_file="layouts/question_1.slides.json")
 
 
@@ -51,7 +51,7 @@ def _(pd):
     yr_data = data_day.groupby("yr")["cnt"].agg(mean="mean", median="median", n="count").reset_index()
     hr_data = data_hr.groupby("hr")["cnt"].agg(mean="mean", median="median", n="count").reset_index()
 
-    #print(data_hr[data_hr["registered"] == 0][data_hr["casual"]==0])
+    print(data_hr[data_hr["registered"] == 0][data_hr["casual"]==0])
     return (
         data_day,
         data_hr,
@@ -62,7 +62,178 @@ def _(pd):
     )
 
 
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    ##*Comment*:
+    Hour data points with zero rental count was not registered.
+    """)
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    ## **Rental counts in years**
+    """)
+
+
 @app.cell
+def _(data_day, mo, plt):
+
+    fig_yr, ax_yr = plt.subplots(figsize=(12, 9))
+
+    # ── Boxplot ────────────────────────────────
+
+    ax_yr.boxplot(
+        [
+            data_day[data_day["yr"] == _]["cnt"]
+            for _ in range(2)
+        ],
+        tick_labels=["2011", "2012"],
+        patch_artist=True,
+        showmeans=True,
+        widths=0.4,
+
+        meanprops={
+            "marker": "D",
+            "markerfacecolor": "#334155",
+            "markeredgecolor": "white",
+            "markersize": 8
+        },
+
+        medianprops={
+            "color": "#1e293b",
+            "linewidth": 2.5
+        },
+
+        boxprops={
+            "facecolor": "#cbd5e1",
+            "edgecolor": "#64748b",
+            "linewidth": 1.3
+        },
+
+        whiskerprops={
+            "color": "#64748b",
+            "linewidth": 1.3
+        },
+
+        capprops={
+            "color": "#64748b",
+            "linewidth": 1.3
+        },
+
+        flierprops={
+            "marker": "o",
+            "markerfacecolor": "#94a3b8",
+            "markeredgecolor": "none",
+            "markersize": 4,
+            "alpha": 0.6
+        }
+    )
+
+    # ── Clean axes ─────────────────────────────
+
+    ax_yr.spines[:].set_visible(False)
+
+    ax_yr.set_ylim(bottom=0)
+
+    ax_yr.set_ylabel(
+        "Daily rental counts",
+        fontsize=18,
+        labelpad=20
+    )
+
+    ax_yr.tick_params(
+        axis="both",
+        labelsize=16,
+        length=0,
+        pad=10
+    )
+
+    # Format thousands
+    ax_yr.yaxis.set_major_formatter(
+        plt.matplotlib.ticker.StrMethodFormatter("{x:,.0f}")
+    )
+
+    # Horizontal gridlines only
+    ax_yr.set_axisbelow(True)
+
+    ax_yr.grid(
+        axis="y",
+        color="#94a3b8",
+        linewidth=0.7,
+        alpha=0.25
+    )
+
+    # ── Statistical legend ──────────────────────
+
+    ax_yr.legend(
+        handles=[
+            plt.Line2D(
+                [0], [0],
+                color="#1e293b",
+                linewidth=2.5,
+                label="Median"
+            ),
+
+            plt.Line2D(
+                [0], [0],
+                marker="D",
+                markerfacecolor="#334155",
+                markeredgecolor="white",
+                linestyle="none",
+                markersize=8,
+                label="Mean"
+            ),
+
+            plt.matplotlib.patches.Patch(
+                facecolor="#cbd5e1",
+                edgecolor="#64748b",
+                label="Interquartile range"
+            )
+        ],
+        loc="upper center",
+        bbox_to_anchor=(0.5, 1.09),
+        ncol=3,
+        frameon=False,
+        fontsize=13
+    )
+
+    # ── Title and subtitle ──────────────────────
+
+    fig_yr.text(
+        0.12, 0.94,
+        "Daily rental distribution by year",
+        fontsize=26,
+        fontweight="bold"
+    )
+
+    fig_yr.text(
+        0.12, 0.895,
+        "Comparison of daily demand and variability in 2011 and 2012",
+        fontsize=14,
+        color="#64748b"
+    )
+
+    fig_yr.subplots_adjust(
+        left=0.12,
+        right=0.97,
+        top=0.79,
+        bottom=0.10
+    )
+
+    mo.center(fig_yr)
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    ##*Comment*:
+    The mean daily rent amounts in 2012 clearly exceed that of year 2011. This indicates that Bike-Sharing was gaining more popularity. The system was first established in September 2010. 2011 was the first operational year. The number of stations in 2012 nearly doubled that of 2011. (SOURCE)
+    """)
+
+
+@app.cell(hide_code=True)
 def _():
     """
     # Plotting 2011 2012 weekday
@@ -105,7 +276,7 @@ def _():
     """
 
 
-@app.cell
+@app.cell(hide_code=True)
 def _():
     """
     fig_weekday_2012, ax_weekday_2012 = plt.subplots(figsize=(12,9))
@@ -147,208 +318,6 @@ def _():
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
-    ## **Rental counts in weekdays**
-    """)
-
-
-@app.cell
-def _(data_day, mo, plt):
-
-    fig_weekday, ax_weekday = plt.subplots(figsize=(12, 9))
-
-    # ── Boxplot ────────────────────────────────
-
-    _box_weekday = ax_weekday.boxplot(
-        [
-            data_day[data_day["weekday"] == _day]["cnt"]
-            for _day in [1, 2, 3, 4, 5, 6, 0]
-        ],
-        tick_labels=["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
-        patch_artist=True,
-        showmeans=True,
-        widths=0.55,
-
-        meanprops={
-            "marker": "D",
-            "markerfacecolor": "#334155",
-            "markeredgecolor": "white",
-            "markersize": 8
-        },
-
-        medianprops={
-            "color": "#1e293b",
-            "linewidth": 2.5
-        },
-
-        boxprops={
-            "edgecolor": "#64748b",
-            "linewidth": 1.3
-        },
-
-        whiskerprops={
-            "color": "#64748b",
-            "linewidth": 1.3
-        },
-
-        capprops={
-            "color": "#64748b",
-            "linewidth": 1.3
-        },
-
-        flierprops={
-            "marker": "o",
-            "markerfacecolor": "#94a3b8",
-            "markeredgecolor": "none",
-            "markersize": 4,
-            "alpha": 0.6
-        }
-    )
-
-    # ── Weekday / weekend distinction ──────────
-
-    for _i, _box in enumerate(_box_weekday["boxes"]):
-        _box.set_facecolor(
-            "#cbd5e1" if _i < 5 else "#e7e5e4"
-        )
-
-    # ── Grouping strip below the axis ───────────
-
-    for _start, _width, _label, _color in [
-        (0.55, 4.9, "Monday – Friday", "#cbd5e1"),
-        (5.55, 1.9, "Weekend", "#e7e5e4")
-    ]:
-
-        ax_weekday.add_patch(
-            plt.matplotlib.patches.FancyBboxPatch(
-                (_start, -0.15),
-                _width,
-                0.06,
-                boxstyle="round,pad=0,rounding_size=0.02",
-                transform=ax_weekday.get_xaxis_transform(),
-                facecolor=_color,
-                linewidth=0,
-                clip_on=False
-            )
-        )
-
-        ax_weekday.text(
-            _start + _width / 2,
-            -0.12,
-            _label,
-            transform=ax_weekday.get_xaxis_transform(),
-            ha="center",
-            va="center",
-            fontsize=14,
-            color="#334155"
-        )
-
-    # ── Clean axes ─────────────────────────────
-
-    ax_weekday.spines[:].set_visible(False)
-
-    ax_weekday.set_ylim(bottom=0)
-
-    ax_weekday.set_ylabel(
-        "Daily rental counts",
-        fontsize=18,
-        labelpad=20
-    )
-
-    ax_weekday.tick_params(
-        axis="both",
-        labelsize=16,
-        length=0,
-        pad=10
-    )
-
-    # Format thousands
-    ax_weekday.yaxis.set_major_formatter(
-        plt.matplotlib.ticker.StrMethodFormatter("{x:,.0f}")
-    )
-
-    # Horizontal gridlines only
-    ax_weekday.set_axisbelow(True)
-
-    ax_weekday.grid(
-        axis="y",
-        color="#94a3b8",
-        linewidth=0.7,
-        alpha=0.25
-    )
-
-    # ── Statistical legend ──────────────────────
-
-    ax_weekday.legend(
-        handles=[
-            plt.Line2D(
-                [0], [0],
-                color="#1e293b",
-                linewidth=2.5,
-                label="Median"
-            ),
-
-            plt.Line2D(
-                [0], [0],
-                marker="D",
-                markerfacecolor="#334155",
-                markeredgecolor="white",
-                linestyle="none",
-                markersize=8,
-                label="Mean"
-            ),
-
-            plt.matplotlib.patches.Patch(
-                facecolor="#cbd5e1",
-                edgecolor="#64748b",
-                label="Interquartile range"
-            )
-        ],
-        loc="upper center",
-        bbox_to_anchor=(0.5, 1.09),
-        ncol=3,
-        frameon=False,
-        fontsize=13
-    )
-
-    # ── Title and subtitle ──────────────────────
-
-    fig_weekday.text(
-        0.12, 0.94,
-        "Daily rental distribution by day of week",
-        fontsize=26,
-        fontweight="bold"
-    )
-
-    fig_weekday.text(
-        0.12, 0.895,
-        "Comparison of daily demand and variability",
-        fontsize=14,
-        color="#64748b"
-    )
-
-    fig_weekday.subplots_adjust(
-        left=0.12,
-        right=0.97,
-        top=0.79,
-        bottom=0.19
-    )
-
-    mo.center(fig_weekday)
-
-    return
-
-
-@app.cell(hide_code=True)
-def _(mo):
-    mo.md(r"""
-    ##*Comment*:
-    The mean daily rent amounts in two years 2011 and 2012 do not showcase big variation among the weekdays. Friday and Saturday are slightly busier days.
-    """)
-
-
-@app.cell(hide_code=True)
-def _(mo):
-    mo.md(r"""
     ## **Rental counts in months**
     """)
 
@@ -367,7 +336,7 @@ def _(mnth_data_2011, mnth_data_2012, mo, plt):
 
     ax_mnth.plot(
         range(1, 13),
-        mnth_data_2011.set_index("mnth")["mean"].reindex(range(1, 13)),
+        mnth_data_2011["mean"],
         color="#9299a3",
         linestyle="--",
         linewidth=3,
@@ -382,7 +351,7 @@ def _(mnth_data_2011, mnth_data_2012, mo, plt):
 
     ax_mnth.plot(
         range(1, 13),
-        mnth_data_2012.set_index("mnth")["mean"].reindex(range(1, 13)),
+        mnth_data_2012["mean"],
         color="#1e293b",
         linestyle="-",
         linewidth=3,
@@ -393,7 +362,7 @@ def _(mnth_data_2011, mnth_data_2012, mo, plt):
         label="2012"
     )
 
-    # __ Fill ____
+    # ── Fill  ─────────────────────────────
     ax_mnth.fill_between(
         range(1, 13),
         mnth_data_2011.set_index("mnth")["mean"].reindex(range(1, 13)),
@@ -479,7 +448,6 @@ def _(mnth_data_2011, mnth_data_2012, mo, plt):
     )
 
     mo.center(fig_mnth)
-
     return (month_name,)
 
 
@@ -685,40 +653,29 @@ def _(mnth_data, mo, month_name, plt):
 
     mo.center(fig_mnth_2)
 
-    return
-
 
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
-    ##*Comment*:
-    The mean daily rent amounts in two years 2011 and 2012 for the months May to October all exceed 5000. This indicates a possible correlation between rental counts and weather.
-    """)
-
-
-@app.cell(hide_code=True)
-def _(mo):
-    mo.md(r"""
-    ## **Rental counts in years**
+    ## **Rental counts in weekdays**
     """)
 
 
 @app.cell
 def _(data_day, mo, plt):
 
-    fig_yr, ax_yr = plt.subplots(figsize=(12, 9))
+    fig_weekday, ax_weekday = plt.subplots(figsize=(12, 9))
 
     # ── Boxplot ────────────────────────────────
 
-    ax_yr.boxplot(
+    _box_weekday = ax_weekday.boxplot(
         [
-            data_day[data_day["yr"] == _]["cnt"]
-            for _ in range(2)
+            data_day[data_day["weekday"] == _day]["cnt"] for _day in [1, 2, 3, 4, 5, 6, 0]
         ],
-        tick_labels=["2011", "2012"],
+        tick_labels=["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
         patch_artist=True,
         showmeans=True,
-        widths=0.4,
+        widths=0.55,
 
         meanprops={
             "marker": "D",
@@ -733,7 +690,6 @@ def _(data_day, mo, plt):
         },
 
         boxprops={
-            "facecolor": "#cbd5e1",
             "edgecolor": "#64748b",
             "linewidth": 1.3
         },
@@ -757,19 +713,57 @@ def _(data_day, mo, plt):
         }
     )
 
+    # ── Weekday / weekend distinction ──────────
+
+    for _i, _box in enumerate(_box_weekday["boxes"]): #enumerate function loops over an iterable, getting both the index and the value
+        _box.set_facecolor(
+            "#cbd5e1" if _i < 5 else "#e7e5e4"
+        )
+
+    # ── Grouping strip below the axis ───────────
+
+    for _start, _width, _label, _color in [
+        (0.55, 4.9, "Monday – Friday", "#cbd5e1"),
+        (5.55, 1.9, "Weekend", "#e7e5e4")
+    ]:
+
+        ax_weekday.add_patch(
+            plt.matplotlib.patches.FancyBboxPatch(
+                (_start, -0.15), #bottom left position
+                _width,
+                0.06, # height
+                boxstyle="round,pad=0,rounding_size=0.02", #rounded corners, no additional padding, corner curvature 0.02
+                transform=ax_weekday.get_xaxis_transform(),
+                facecolor=_color,
+                linewidth=0,
+                clip_on=False
+            )
+        )
+
+        ax_weekday.text(
+            _start + _width / 2,
+            -0.15 + 0.06/2,
+            _label,
+            transform=ax_weekday.get_xaxis_transform(),
+            ha="center", # make sure text is centered horizontally
+            va="center", # vertically
+            fontsize=14,
+            color="#334155"
+        )
+
     # ── Clean axes ─────────────────────────────
 
-    ax_yr.spines[:].set_visible(False)
+    ax_weekday.spines[:].set_visible(False)
 
-    ax_yr.set_ylim(bottom=0)
+    ax_weekday.set_ylim(bottom=0)
 
-    ax_yr.set_ylabel(
+    ax_weekday.set_ylabel(
         "Daily rental counts",
         fontsize=18,
         labelpad=20
     )
 
-    ax_yr.tick_params(
+    ax_weekday.tick_params(
         axis="both",
         labelsize=16,
         length=0,
@@ -777,14 +771,14 @@ def _(data_day, mo, plt):
     )
 
     # Format thousands
-    ax_yr.yaxis.set_major_formatter(
+    ax_weekday.yaxis.set_major_formatter(
         plt.matplotlib.ticker.StrMethodFormatter("{x:,.0f}")
     )
 
     # Horizontal gridlines only
-    ax_yr.set_axisbelow(True)
+    ax_weekday.set_axisbelow(True)
 
-    ax_yr.grid(
+    ax_weekday.grid(
         axis="y",
         color="#94a3b8",
         linewidth=0.7,
@@ -793,7 +787,7 @@ def _(data_day, mo, plt):
 
     # ── Statistical legend ──────────────────────
 
-    ax_yr.legend(
+    ax_weekday.legend(
         handles=[
             plt.Line2D(
                 [0], [0],
@@ -818,6 +812,7 @@ def _(data_day, mo, plt):
                 label="Interquartile range"
             )
         ],
+        # legend placement
         loc="upper center",
         bbox_to_anchor=(0.5, 1.09),
         ncol=3,
@@ -827,37 +822,35 @@ def _(data_day, mo, plt):
 
     # ── Title and subtitle ──────────────────────
 
-    fig_yr.text(
+    fig_weekday.text(
         0.12, 0.94,
-        "Daily rental distribution by year",
+        "Daily rental distribution by day of week",
         fontsize=26,
         fontweight="bold"
     )
 
-    fig_yr.text(
+    fig_weekday.text(
         0.12, 0.895,
-        "Comparison of daily demand and variability in 2011 and 2012",
+        "Comparison of daily demand and variability",
         fontsize=14,
         color="#64748b"
     )
 
-    fig_yr.subplots_adjust(
+    fig_weekday.subplots_adjust(
         left=0.12,
         right=0.97,
         top=0.79,
-        bottom=0.10
+        bottom=0.19
     )
 
-    mo.center(fig_yr)
-
-    return
+    mo.center(fig_weekday)
 
 
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
     ##*Comment*:
-    The mean daily rent amounts in 2012 clearly exceed that of year 2011. This indicates that Bike-Sharing was gaining more popularity.
+    The mean daily rent amounts in two years 2011 and 2012 do not showcase big variation among the weekdays. The hidden patterns might pop up when we separate into registered and casual groups.
     """)
 
 
@@ -912,7 +905,7 @@ def _(data_hr, mo, plt):
 
     # ── Highlighted peak segments as solid lines ─
 
-    for _start, _end in [(7, 9), (16, 19)]:
+    for _start, _end in [(7, 9), (16, 20)]:
         _segment = _hr_working.loc[_start:_end]
         ax_hr.plot(
             _segment.index,
@@ -924,7 +917,7 @@ def _(data_hr, mo, plt):
             zorder=4
         )
 
-    _segment = _hr_nonworking.loc[10:17]
+    _segment = _hr_nonworking.loc[10:19]
     ax_hr.plot(
         _segment.index,
         _segment.values,
@@ -937,8 +930,8 @@ def _(data_hr, mo, plt):
 
     # ── Optional markers only on peak hours ──────
     for _series, _hours, _color in [
-        (_hr_working, [7, 8, 9, 16, 17, 18, 19], "#1e293b"),
-        (_hr_nonworking, [10, 11, 12, 13, 14, 15, 16, 17], "#9299a3")
+        (_hr_working, [7, 8, 9, 16, 17, 18, 19, 20], "#1e293b"),
+        (_hr_nonworking, [10, 11, 12, 13, 14, 15, 16, 17, 18, 19], "#9299a3")
     ]:
         ax_hr.scatter(
             _hours,
@@ -1015,8 +1008,8 @@ def _(data_hr, mo, plt):
 
     for _start, _end, _y, _color, _label in [
         (7, 9, -0.16, "#334155", "07–09"),
-        (16, 19, -0.16, "#334155", "16–19"),
-        (10, 17, -0.26, "#7b8491", "10–17 · Leisure hours")
+        (16, 20, -0.16, "#334155", "16–20"),
+        (10, 19, -0.26, "#7b8491", "10–19 · Leisure hours")
     ]:
         ax_hr.add_patch(
             plt.matplotlib.patches.FancyBboxPatch(
@@ -1092,8 +1085,8 @@ def _(hr_data, mo, plt):
     # Sort the hourly data frame by total counts
     hr_data_sorted = hr_data.sort_values(by = "mean")
 
-    highlight_colour_hr = '#d95f02'
-    non_highlight_colour_hr = '#768493'
+    highlight_colour_hr = '#334155'
+    non_highlight_colour_hr = '#b9c3cf'
     cut_off_hr = 3e2
     hr_data_sorted["colours"] = hr_data_sorted["mean"].apply(lambda x: highlight_colour_hr if x >= cut_off_hr else non_highlight_colour_hr)
 
@@ -1151,7 +1144,21 @@ def _(FancyBboxPatch, Line2D, Normalize, ScalarMappable, data_hr, mo, np, plt):
     # ── Figure ───────────────────────────────────
     fig, ax = plt.subplots(figsize=(12, 6), dpi=150)
 
-    cmap = plt.colormaps["YlGnBu"]
+    cmap = plt.matplotlib.colors.LinearSegmentedColormap.from_list(
+        "slate_ocean",
+        [
+            "#f1f5f9",
+            "#dce8f2",
+            "#bfd5e6",
+            "#8db5d1",
+            "#6096ba",
+            "#397aa5",
+            "#24587e",
+            "#16354f"
+        ]
+    )
+
+    #cmap = plt.colormaps["Blues"]
     norm = Normalize(vmin=0, vmax=np.nanmax(data))
 
     fig.subplots_adjust(
@@ -1191,11 +1198,10 @@ def _(FancyBboxPatch, Line2D, Normalize, ScalarMappable, data_hr, mo, np, plt):
 
     # ── Highlighted periods ──────────────────────
     zones = [
-        (7,  0, 3, 5, "#dc4b40", "-"),
-        (16, 0, 4, 5, "#dc4b40", "-"),
-        (10, 5, 8, 2, "#e39439", "--")
+        (7,  0, 3, 5, "#D1495B", "-"),
+        (16, 0, 5, 5, "#D1495B", "-"),
+        (10, 5, 10, 2, "#E09F3E", "-")
     ]
-
     for x, y, w, h, color, ls in zones:
         ax.add_patch(FancyBboxPatch(
             (x, y), w, h,
@@ -1255,9 +1261,9 @@ def _(FancyBboxPatch, Line2D, Normalize, ScalarMappable, data_hr, mo, np, plt):
 
     # ── Legend ───────────────────────────────────
     legend = [
-        Line2D([0], [0], color="#dc4b40", lw=2,
+        Line2D([0], [0], color="#D1495B", lw=2,
                label="Weekday commute hours"),
-        Line2D([0], [0], color="#e39439", lw=2, ls="--",
+        Line2D([0], [0], color="#E09F3E", lw=2,
                label="Weekend leisure hours")
     ]
 
@@ -1275,8 +1281,6 @@ def _(FancyBboxPatch, Line2D, Normalize, ScalarMappable, data_hr, mo, np, plt):
     )
 
     mo.center(fig)
-
-    return
 
 
 @app.cell
