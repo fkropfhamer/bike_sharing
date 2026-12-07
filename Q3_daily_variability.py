@@ -8,7 +8,7 @@
 
 import marimo
 
-__generated_with = "0.26.0"
+__generated_with = "0.26.1"
 app = marimo.App(
     width="medium",
     layout_file="layouts/Q3_daily_variability.slides.json",
@@ -21,47 +21,25 @@ def _():
     import pandas as pd
     import numpy as np
     import matplotlib.pyplot as plt
+    from matplotlib.patches import Rectangle, Patch
 
-    return mo, pd, plt
+    return Patch, Rectangle, mo, np, pd, plt
 
 
 @app.cell(hide_code=True)
 def _(pd):
     day_df = pd.read_csv("day.csv")
-    day_df.head(350)
-    # day_df.describe()
-    #day_df.columns
+    day_df["dteday"] = pd.to_datetime(day_df["dteday"])
     return (day_df,)
 
 
 @app.cell(hide_code=True)
-def _(pd):
-    hour_df = pd.read_csv("hour.csv")
-    hour_df.head(3500)
-    hour_df.describe()
-    #hour_df.columns
-    return (hour_df,)
+def _(mo):
+    mo.md(r"""
+    ## Question 3: Daily Rental Variability & Extreme Days
 
-
-@app.cell
-def _(hour_df, pd):
-    # 1. Convert date column to datetime objects
-    hour_df["dteday"] = pd.to_datetime(hour_df["dteday"])
-
-    # 2. Quick statistical check on hourly counts
-    hourly_stats = hour_df["cnt"].describe()
-
-    hourly_stats
-
-
-@app.cell(hide_code=True)
-def _():
-    # pivot = day_df.pivot_table(index="mnth", columns="weekday", values="cnt", aggfunc="mean")
-    # print(pivot.head())
-
-    # weathers = sorted(day_df['weathersit'].unique())
-    # print(weathers)
-    return
+    Evaluating daily demand consistency and extreme days across **731 records** (`day.csv`, 2011–2012) via seasonal calendars, conditional distributions, rider regimes, and temperature correlation.
+    """)
 
 
 @app.cell(hide_code=True)
@@ -91,126 +69,21 @@ def _(day_df, mo, pd):
         .reset_index()
     )
 
+    _overall_mean = day_df["cnt"].mean()
+    _overall_sd = day_df["cnt"].std()
+    _overall_cv = _overall_sd / _overall_mean
+    _overall_med = day_df["cnt"].median()
+    _overall_iqr = day_df["cnt"].quantile(0.75) - day_df["cnt"].quantile(0.25)
+
     mo.vstack([
-        mo.md("### Descriptive Statistics by Season\n"
-              "Comparing parametric (**Mean, SD, CV**) and robust (**Median, IQR**) spread across seasons."),
+        mo.md(
+            f"### Overall & Seasonal Spread\n"
+            f"Across **731 days**, rentals average **{_overall_mean:,.1f}/day** "
+            f"(SD **{_overall_sd:,.1f}**, CV **{_overall_cv:.2f}**; median **{_overall_med:,.1f}**, "
+            f"IQR **{_overall_iqr:,.1f}**). Summer leads in volume; Winter shows wider relative swings."
+        ),
         mo.ui.table(_seasonal_stats, selection=None),
     ])
-
-
-@app.cell(hide_code=True)
-def _(mo):
-    mo.md(r"""
-    The Calendar Heatmap: Visualizing Seasonal and Weekly Rhythms
-    "To answer 'when is the system unusually quiet or busy?', we needed to compress 731 days of rental data into a single, intuitive snapshot without overwhelming the viewer with a wall of numbers. We designed this interactive calendar heatmap with months flowing naturally from left to right on the X-axis and days of the week on the Y-axis. This specific layout was chosen because it aligns with our natural mental model of a timeline, allowing the human eye to instantly process macro trends through color gradients. At a glance, the heatmap exposes the massive seasonal 'bell curve' of the dataset—highlighting a stark contrast between the low-volume winter months (January and February) and the highly active summer peak (May through September). Furthermore, by embedding an interactive toggle, we avoided chart clutter; reviewers can dynamically switch between 2011 and 2012 to instantly see how the entire system's volume scaled up year-over-year while preserving the exact same seasonal and weekly behavioral rhythms.
-    """)
-
-
-@app.cell(hide_code=True)
-def _(mo):
-    mo.md(r"""
-    By removing the raw numerical text and transitioning to a continuous Yellow-Green-Blue (YlGnBu) color palette, this day-of-the-month heatmap leverages the human eye's natural ability to instantly process intensity over reading numbers. The Y-axis maps the macro-level progression of the months, while the X-axis captures the granular daily rhythm from the 1st to the 31st. Lighter yellow tiles immediately flag unusually quiet days—exposing severe winter months or sudden mid-month weather disruptions—while deep blue tiles visually cluster to reveal the massive seasonal ridership wave during the summer and early fall. This minimalist design strips away cognitive clutter, allowing reviewers to intuitively spot structural calendar gaps (like the end of February) and specific anomalous dates, all while using the interactive toggle to see how these exact behavioral patterns scaled up between 2011 and 2012.
-    """)
-
-
-@app.cell(hide_code=True)
-def _(mo):
-    year_selector = mo.ui.dropdown(
-
-        options={
-
-            "Both Years (2011 & 2012)": None,   
-
-            "2011 Only": 0,
-
-            "2012 Only": 1,
-
-        },
-
-        value="Both Years (2011 & 2012)",
-
-        label="Select year:"
-
-    )
-
-
-
-    # Standalone line so marimo displays it
-
-    year_selector
-    return (year_selector,)
-
-
-@app.cell
-def _():
-    return
-
-
-@app.cell(hide_code=True)
-def _(mo):
-    mo.md(r"""
-    ### Calendar Heatmap: Daily Rental Intensity Across the Year
-
-    To answer *when* the Capital Bikeshare system experiences unusually quiet or busy days, this heatmap compresses all 731 daily records into a $12 \times 31$ calendar grid.
-
-    * **Layout & Design:** Months run top-to-bottom on the Y-axis while individual days of the month (1–31) run left-to-right on the X-axis. Thin white grid lines separate each date, and non-existent calendar dates (such as February 30 or April 31) are explicitly shaded in light grey (`#eeeeee`) so they are not mistaken for missing data.
-    * **Color Encoding (`cividis`):** Raw numbers are omitted to reduce visual clutter. Instead, the perceptually uniform, colorblind-friendly `cividis` gradient maps volume intuitively—shifting from **deep navy blue** (low ridership) to **bright yellow** (peak ridership).
-    * **Key Takeaways:**
-      * **Macro Seasonality:** A clear bright band stretches from May through October, contrasting sharply with the dark blue winter troughs in January and February.
-      * **Isolated Shocks:** Single dark tiles embedded inside bright summer/fall months immediately flag localized anomalies (such as severe storms like Hurricane Sandy on October 29, 2012, which dropped to just 22 rentals).
-      * **Year-over-Year Growth:** Toggling the interactive dropdown between **2011 Only** and **2012 Only** reveals that overall ridership scaled up substantially in 2012 while preserving the exact same seasonal rhythm.
-    """)
-
-
-@app.cell(hide_code=True)
-def _():
-    # MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun",
-    #           "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
-
-    # # Filter by year (None means keep both years)
-    # year = year_selector.value
-    # data = day_df if year is None else day_df[day_df["yr"] == year]
-
-    # # Average rentals for every (month, day-of-month) pair -> 12 x 31 grid
-    # day_of_month = pd.to_datetime(data["dteday"]).dt.day
-    # avg_rentals = (
-    #     data.groupby(["mnth", day_of_month])["cnt"].mean()
-    #         .unstack()
-    #         .reindex(index=range(1, 13), columns=range(1, 32))
-    # )
-
-    # # Dates that don't exist (Feb 30, Apr 31...) show as light grey, not blank
-    # #cmap = plt.get_cmap("YlGnBu").copy() # four current options are YlGnBu, viridis, cividis,  RdBu, coolwarm
-    # cmap = plt.get_cmap("cividis").copy()
-    # cmap.set_bad("#eeeeee") # for black 000000
-
-    # fig, ax = plt.subplots(figsize=(18, 6))
-    # image = ax.imshow(avg_rentals, cmap=cmap, aspect="auto")
-
-    # ax.set_xticks(range(31), labels=range(1, 32))
-    # ax.set_yticks(range(12), labels=MONTHS)
-    # ax.set_title("Average Daily Rentals by Month and Day", fontsize = 15, pad=15)
-    # ax.tick_params(axis="both", labelsize=12)
-    # ax.spines[:].set_visible(False)
-
-    # # Thin white lines between cells give it a calendar look
-    # ax.set_xticks([x - 0.5 for x in range(32)], minor=True)
-    # ax.set_yticks([y - 0.5 for y in range(13)], minor=True)
-    # ax.grid(which="minor", color="white", linewidth=1)
-    # ax.tick_params(which="both", length=0)
-
-    # cbar = fig.colorbar(image, ax=ax, pad=0.02)
-    # cbar.set_label("Average Daily Rentals", fontsize = 12, labelpad = 15)
-    # cbar.ax.tick_params(labelsize = 12)
-    # plt.close(fig)  # prevents the figure from rendering twice
-
-    # mo.vstack([
-    #     mo.md("### Calendar Heatmap (Day of the Month)\n"
-    #           "The color gradient makes seasonal waves and sudden drops easy to spot at a glance."),
-    #     year_selector,
-    #     fig,
-    # ])
-    return
 
 
 @app.cell(hide_code=True)
@@ -221,58 +94,58 @@ def _(mo):
             "2011 Only": 0,
             "2012 Only": 1,
         },
-        value="Both Years (2011 & 2012)",
+        value="2012 Only",
         label="Select year:",
     )
+    year_selector
     return (year_selector,)
 
 
 @app.cell(hide_code=True)
-def _(day_df, mo, pd, plt, year_selector):
-    from matplotlib.patches import Rectangle as _Rectangle, Patch as _Patch
+def _(Patch, Rectangle, day_df, mo, plt, year_selector):
+    _MONTHS = [
+        "Jan", "Feb", "Mar", "Apr", "May", "Jun",
+        "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+    ]
 
-    _MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun",
-               "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
-
-    # Filter by year (None means keep both years)
     _year = year_selector.value
     _data = day_df if _year is None else day_df[day_df["yr"] == _year]
 
-    # Average rentals for every (month, day-of-month) pair -> 12 x 31 grid
-    _day_of_month = pd.to_datetime(_data["dteday"]).dt.day
+    _day_of_month = _data["dteday"].dt.day
     _avg_rentals = (
-        _data.groupby(["mnth", _day_of_month])["cnt"].mean()
-             .unstack()
-             .reindex(index=range(1, 13), columns=range(1, 32))
+        _data.groupby(["mnth", _day_of_month])["cnt"]
+        .mean()
+        .unstack()
+        .reindex(index=range(1, 13), columns=range(1, 32))
     )
 
     _cmap = plt.get_cmap("cividis").copy()
     _cmap.set_bad("#eeeeee")
 
-    _fig, _ax = plt.subplots(figsize=(18, 6))
+    _fig, _ax = plt.subplots(figsize=(16, 5.5))
     _image = _ax.imshow(_avg_rentals, cmap=_cmap, aspect="auto")
 
     _ax.set_xticks(range(31), labels=range(1, 32))
     _ax.set_yticks(range(12), labels=_MONTHS)
-    _ax.set_title("Average Daily Rentals by Month and Day", fontsize=15, pad=28)
-    _ax.tick_params(axis="both", labelsize=12)
+    _ax.set_xlabel("Day of Month", fontsize=12, labelpad=10)
+    _ax.set_ylabel("Month", fontsize=12, labelpad=10)
+    _ax.set_title("Daily Rental Intensity by Month and Day", fontsize=15, fontweight="bold", pad=30)
+    _ax.tick_params(axis="both", labelsize=11)
     _ax.spines[:].set_visible(False)
 
-    # Thin white lines between cells give it a calendar look
     _ax.set_xticks([x - 0.5 for x in range(32)], minor=True)
     _ax.set_yticks([y - 0.5 for y in range(13)], minor=True)
     _ax.grid(which="minor", color="white", linewidth=1)
     _ax.tick_params(which="both", length=0)
 
-    # --- HIGHLIGHT SPECIFIC QUIET & BUSY DAYS ---
-    if _year == 0:  # 2011 Only: highlight 2011 min & max dynamically
-        _min_dt = pd.to_datetime(_data.loc[_data["cnt"].idxmin(), "dteday"])
-        _max_dt = pd.to_datetime(_data.loc[_data["cnt"].idxmax(), "dteday"])
+    if _year == 0:
+        _min_dt = _data.loc[_data["cnt"].idxmin(), "dteday"]
+        _max_dt = _data.loc[_data["cnt"].idxmax(), "dteday"]
         _highlights = [
             (_min_dt.month, _min_dt.day, "quiet"),
             (_max_dt.month, _max_dt.day, "busy"),
         ]
-    else:  # 2012 Only or Both Years: highlight the 4 key 2012 anomalies
+    else:
         _highlights = [
             (10, 29, "quiet"),  # Hurricane Sandy (22 rentals)
             (4, 22, "quiet"),   # Spring Rainstorm (1,027 rentals)
@@ -280,362 +153,246 @@ def _(day_df, mo, pd, plt, year_selector):
             (3, 23, "busy"),    # Cherry Blossom Spike (8,362 rentals)
         ]
 
-    _QUIET_COLOR = "#ff3b30"  # bright red
-    _BUSY_COLOR  = "#00c853"  # bright green
+    _QUIET_COLOR = "#d95f02"
+    _BUSY_COLOR = "#1b9e77"
 
     for _m, _d, _kind in _highlights:
         _color = _QUIET_COLOR if _kind == "quiet" else _BUSY_COLOR
-        _rect = _Rectangle(
+        _rect = Rectangle(
             (_d - 1.5, _m - 1.5), 1, 1,
-            fill=False, edgecolor=_color, linewidth=3, zorder=5
+            fill=False, edgecolor=_color, linewidth=2.8, zorder=5,
         )
         _ax.add_patch(_rect)
 
-    # Legend above the plot
     _legend_items = [
-        _Patch(facecolor="none", edgecolor=_QUIET_COLOR, linewidth=2.5,
-               label="Unusually Quiet (Oct 29: Sandy, Apr 22: Storm)" if _year != 0 else "Quietest Day (2011)"),
-        _Patch(facecolor="none", edgecolor=_BUSY_COLOR, linewidth=2.5,
-               label="Unusually Busy (Sep 15: Peak, Mar 23: Cherry Blossom)" if _year != 0 else "Busiest Day (2011)"),
+        Patch(
+            facecolor="none", edgecolor=_QUIET_COLOR, linewidth=2.5,
+            label="Unusually Quiet (Oct 29: Sandy, Apr 22: Storm)" if _year != 0 else "Quietest Day (2011)",
+        ),
+        Patch(
+            facecolor="none", edgecolor=_BUSY_COLOR, linewidth=2.5,
+            label="Unusually Busy (Sep 15: Peak, Mar 23: Cherry Blossom)" if _year != 0 else "Busiest Day (2011)",
+        ),
     ]
     _ax.legend(
-        handles=_legend_items, loc="upper center", bbox_to_anchor=(0.5, 1.09),
-        ncol=2, frameon=False, fontsize=11
+        handles=_legend_items, loc="upper center", bbox_to_anchor=(0.5, 1.11),
+        ncol=2, frameon=False, fontsize=11,
     )
 
     _cbar = _fig.colorbar(_image, ax=_ax, pad=0.02)
-    _cbar.set_label("Average Daily Rentals", fontsize=12, labelpad=15)
-    _cbar.ax.tick_params(labelsize=12)
+    _cbar.set_label("Average Daily Rentals", fontsize=12, labelpad=12)
+    _cbar.ax.tick_params(labelsize=11)
     plt.close(_fig)
 
     mo.vstack([
-        mo.md("### Calendar Heatmap (Day of the Month)\n"
-              "The color gradient makes seasonal waves easy to spot, while the **red** and **green** boxes "
-              "pinpoint the most unusually quiet and busy days."),
+        mo.md(
+            "### Calendar Heatmap: Seasonal Waves & Single-Day Shocks\n"
+            "Color encodes daily volume (`cividis`: navy = low, yellow = peak; grey = non-existent dates). "
+            "Outlined tiles mark extreme anomalies."
+        ),
         year_selector,
-        _fig,
+        mo.center(_fig),
     ])
 
 
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
-    ### Identifying Unusually Quiet and Busy Days
+    ### Explaining Unusually Quiet and Busy Days
 
-    Raw counts alone do not tell us if a day is unusual—1,500 rentals is normal in January, but a huge drop in July. Looking at sudden color breaks in the **Calendar Heatmap** alongside statistical outliers in the **Conditional Boxplots**, a clear pattern shows up:
+    A raw count only makes sense in context: **1,500** rentals is normal in January, but a sharp drop in July. Heatmap breaks and outliers ($> 1.5 \times \text{IQR}$) isolate clear drivers:
 
-    * **Unusually Quiet Days (Severe Weather):**
-    * * **Jan 27, 2011 (431 rentals):** The quietest day of 2011, right after a major snowstorm on Jan 26 (`weathersit = 3`, 506 rentals) left freezing temperatures and icy roads.
-      * **Oct 29, 2012 (22 rentals):** The quietest day in the entire dataset, showing up as a single dark tile in the 2012 heatmap. Hurricane Sandy (`weathersit = 3`) shut down Washington, D.C., and ridership stayed low the next day too (1,096 rentals on Oct 30).
-      * **Apr 22, 2012 (1,027 rentals):** Dropped more than 5,100 rentals below the surrounding 3-week median because of a heavy spring rainstorm (`weathersit = 3`).
-
-
-    * **Unusually Busy Days (Good Weather & Local Events):**
-    *   * **Jul 4, 2011 (6,043 rentals):** The busiest day of 2011. Warm Independence Day weather pushed casual ridership to over half of all trips (3,065 casual rides).
-      * **Sep 15, 2012 (8,714 rentals):** The busiest day on record—a clear, mild Saturday (`weathersit = 1`) during the peak of 2012's ridership growth.
-      * **Mar 23, 2012 (8,362 rentals):** The biggest positive spike relative to its season (+2,321 above the 3-week median), driven by warm spring weather during D.C.’s National Cherry Blossom Festival.
-
-
-    Overall, seasons explain the gradual shift between winter and summer, but sharp single-day drops are almost always caused by storms—while the biggest spikes happen when mild weather lines up with weekends, holidays, or major city events.
+    * **Unusually Quiet Days (Severe Weather Shocks):**
+      * **Oct 29, 2012 (22 rentals):** Dataset-wide low—an isolated dark tile in 2012 caused by **Hurricane Sandy** (`weathersit = 3`), with demand still suppressed on **Oct 30 (1,096 rentals)**.
+      * **Apr 22, 2012 (1,027 rentals):** Sharp spring drop caused by heavy rain (`weathersit = 3`), more than 5,100 rentals below the surrounding 3-week median.
+      * **Jan 27, 2011 (431 rentals):** Quietest day of 2011, following a snowstorm on **Jan 26 (`weathersit = 3`, 506 rentals)** with freezing temperatures and icy conditions.
+    * **Unusually Busy Days (Mild Weather, Holidays & Events):**
+      * **Sep 15, 2012 (8,714 rentals):** All-time high on a clear, mild Saturday (`weathersit = 1`) at peak 2012 system adoption.
+      * **Mar 23, 2012 (8,362 rentals):** Largest positive spike relative to its season (+2,321 above the 3-week median), aligning with warm spring weather and D.C.'s **National Cherry Blossom Festival**.
+      * **Jul 4, 2011 (6,043 rentals):** Busiest day of 2011, where warm holiday weather pushed casual rides to over half of total volume (3,065 casual rentals).
     """)
 
 
 @app.cell(hide_code=True)
 def _(mo):
     group_dropdown = mo.ui.dropdown(
-
         options={
-
-            "By Month": "mnth",
-
             "By Season": "season",
-
-            "By Day of the Week": "weekday",
-
+            "By Month": "mnth",
         },
-
-        value="By Day of the Week",
-
+        value="By Season",
         label="Group boxplots by:",
-
     )
-
     group_dropdown
     return (group_dropdown,)
 
 
 @app.cell(hide_code=True)
-def _():
-    """
-    _LMU_GREEN = "#00883A"   # official LMU green
-
-    _DARK_GREY = "#333333"
-
-
-    # Tick labels for each grouping option
-
-    _LABELS = {
-
-        "mnth": ["Jan", "Feb", "Mar", "Apr", "May", "Jun",
-
-                 "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
-
-        "season": ["Winter", "Spring", "Summer", "Fall"],
-
-        "weekday": ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],  # dataset: 0 = Sunday
-
-    }
-
-
-    _column = group_dropdown.value
-
-    _rentals_by_group = [
-
-        _group["cnt"].dropna().values
-
-        for _, _group in day_df.groupby(_column)   # groups come out sorted
-
-    ]
-
-
-    _fig, _ax = plt.subplots(figsize=(9.5, 4.8))
-
-    _ax.boxplot(
-
-        _rentals_by_group,
-
-        patch_artist=True,
-
-        boxprops=dict(facecolor=_LMU_GREEN, alpha=0.75, edgecolor=_DARK_GREY),
-
-        medianprops=dict(color="black", linewidth=2),
-
-        whiskerprops=dict(color=_DARK_GREY),
-
-        capprops=dict(color=_DARK_GREY),
-
-        flierprops=dict(marker="D", markersize=5, markerfacecolor=_DARK_GREY,
-
-                        markeredgecolor="white", alpha=0.8),
-
-    )
-
-
-    _ax.set_xticks(range(1, len(_rentals_by_group) + 1), labels=_LABELS[_column])
-
-    _ax.set_ylabel("Daily Total Bike Rentals")
-
-    _ax.set_title(
-
-        f"Rental Variability & Outliers {group_dropdown.selected_key.lower()}",
-
-        fontweight="bold", pad=12,
-
-    )
-
-    _ax.spines[["top", "right"]].set_visible(False)
-
-    _ax.grid(axis="y", linestyle="--", alpha=0.4)
-
-    plt.close(_fig)  # prevents the figure from rendering twice
-
-
-    mo.vstack([
-
-        mo.md("### Interactive Conditional Boxplots\n"
-
-              "Use the dropdown to compare how rentals vary across groups. "
-
-              "The dark diamonds are unusual days (beyond 1.5 × IQR from the box)."),
-
-        group_dropdown,
-
-        _fig,
-
-    ])
-    """
-
-
-@app.cell(hide_code=True)
 def _(day_df, group_dropdown, mo, plt):
-    # Same palette as the yearly boxplot
-
-    _BOX_FILL   = "#dbeafe"   # light blue
-
-    _BOX_EDGE   = "#4b78a8"   # steel blue
-
-    _WHISKER    = "#64748b"   # slate grey
-
-    _MEDIAN     = "#1f2937"   # near-black
-
-    _MEAN       = "#d95f02"   # orange
-
-    _OUTLIER    = "#94a3b8"   # light slate
-
-
-    # Tick labels for each grouping option
+    _BOX_FILL = "#dbeafe"
+    _BOX_EDGE = "#4b78a8"
+    _WHISKER = "#64748b"
+    _MEDIAN = "#1f2937"
+    _MEAN = "#d95f02"
+    _OUTLIER = "#94a3b8"
 
     _LABELS = {
-
-        "mnth": ["Jan", "Feb", "Mar", "Apr", "May", "Jun",
-
-                 "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
-
         "season": ["Winter", "Spring", "Summer", "Fall"],
-
-        "weekday": ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],  # dataset: 0 = Sunday
-
+        "mnth": [
+            "Jan", "Feb", "Mar", "Apr", "May", "Jun",
+            "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+        ],
     }
 
+    _X_AXIS_TITLES = {
+        "season": "Season",
+        "mnth": "Month",
+    }
 
-    _column = group_dropdown.value
+    _TITLE_KEYS = {
+        "season": "By Season",
+        "mnth": "By Month",
+    }
+
+    _column = group_dropdown.value if group_dropdown.value in _LABELS else "season"
+    _title_key = _TITLE_KEYS[_column]
 
     _rentals_by_group = [
-
         _group["cnt"].dropna().values
-
-        for _, _group in day_df.groupby(_column)   # groups come out sorted
-
+        for _, _group in day_df.groupby(_column)
     ]
-
-
-    _fig, _ax = plt.subplots(figsize=(12, 8))
-
-    _ax.boxplot(
-
-        _rentals_by_group,
-
-        tick_labels=_LABELS[_column],
-
-        patch_artist=True,
-
-        showmeans=True,
-
-        boxprops=dict(facecolor=_BOX_FILL, edgecolor=_BOX_EDGE),
-
-        medianprops=dict(color=_MEDIAN, linewidth=2),
-
-        meanprops=dict(marker="D", markerfacecolor=_MEAN,
-
-                       markeredgecolor="white", markersize=7),
-
-        whiskerprops=dict(color=_WHISKER),
-
-        capprops=dict(color=_WHISKER),
-
-        flierprops=dict(marker="o", markerfacecolor=_OUTLIER,
-
-                        markeredgecolor="none", markersize=4, alpha=0.6),
-
-    )
-
-
-    _ax.set_ylabel("Daily Total Bike Rentals", fontsize=20, labelpad=20)
-    _ax.set_xlabel("Weekdays", fontsize=20, labelpad=20)
-
-    _ax.set_title(
-
-        f"Rental Variability & Outliers {group_dropdown.selected_key.lower()}",
-
-        fontsize = 30, pad=20,
-
-    )
-
-    _ax.spines[["top", "right"]].set_visible(False)
-    _ax.tick_params(axis="both", labelsize=20)
-
-    _ax.set_axisbelow(True)   # grid lines sit behind the boxes
-
-    _ax.grid(color="gray", linestyle="--", linewidth=0.5)
-
-    plt.close(_fig)  # prevents the figure from rendering twice
-
-
-    mo.vstack([
-
-        mo.md("### Interactive Conditional Boxplots\n"
-
-              "Use the dropdown to compare how rentals vary across groups. "
-
-              "The **orange diamond** is the mean, the **dark line** is the median, "
-
-              "and the **grey dots** are unusual days (beyond 1.5 × IQR from the box)."),
-
-        group_dropdown,
-
-        mo.center(_fig),
-
-    ])
-
-
-@app.cell(hide_code=True)
-def _(mo):
-    mo.md(r"""
-    spring/summer q4
-    """)
-
-
-@app.cell(hide_code=True)
-def _(day_df, mo, plt):
-    # 1. Compute correlations with daily rentals
-    _corr = day_df[["cnt", "temp", "atemp", "hum", "windspeed"]].corr()["cnt"].drop("cnt")
-
-    # 2. Un-normalize temp back to Celsius for human readability (dataset max = 41°C)
-    _temp_c = day_df["temp"] * 41
-
-    _WEATHER_COLORS = {1: "#4b78a8", 2: "#d95f02", 3: "#1f2937"}
-    _WEATHER_LABELS = {1: "Clear / Few Clouds", 2: "Mist / Cloudy", 3: "Light Snow / Rain"}
 
     _fig, _ax = plt.subplots(figsize=(11, 5.5))
-
-    for _w in [1, 2, 3]:
-        _mask = day_df["weathersit"] == _w
-        _ax.scatter(
-            _temp_c[_mask],
-            day_df.loc[_mask, "cnt"],
-            color=_WEATHER_COLORS[_w],
-            label=_WEATHER_LABELS[_w],
-            alpha=0.65,
-            edgecolors="white",
-            linewidth=0.5,
-            s=45,
-        )
-
-    # Annotate the two most extreme days from Q3
-    _min_row = day_df.loc[day_df["cnt"].idxmin()]
-    _max_row = day_df.loc[day_df["cnt"].idxmax()]
-
-    _ax.annotate(
-        f"Quietest: {_min_row['dteday']} ({_min_row['cnt']} rentals)",
-        xy=(_min_row["temp"] * 41, _min_row["cnt"]),
-        xytext=(_min_row["temp"] * 41 + 3, _min_row["cnt"] + 700),
-        arrowprops=dict(arrowstyle="->", color="#1f2937"),
-        fontsize=10,
-        fontweight="bold",
-    )
-    _ax.annotate(
-        f"Busiest: {_max_row['dteday']} ({_max_row['cnt']:,} rentals)",
-        xy=(_max_row["temp"] * 41, _max_row["cnt"]),
-        xytext=(_max_row["temp"] * 41 - 12, _max_row["cnt"] - 300),
-        arrowprops=dict(arrowstyle="->", color="#1f2937"),
-        fontsize=10,
-        fontweight="bold",
+    _ax.boxplot(
+        _rentals_by_group,
+        tick_labels=_LABELS[_column],
+        patch_artist=True,
+        showmeans=True,
+        boxprops=dict(facecolor=_BOX_FILL, edgecolor=_BOX_EDGE, linewidth=1.2),
+        medianprops=dict(color=_MEDIAN, linewidth=2),
+        meanprops=dict(
+            marker="D", markerfacecolor=_MEAN,
+            markeredgecolor="white", markersize=6.5,
+        ),
+        whiskerprops=dict(color=_WHISKER, linewidth=1.1),
+        capprops=dict(color=_WHISKER, linewidth=1.1),
+        flierprops=dict(
+            marker="o", markerfacecolor=_OUTLIER,
+            markeredgecolor="none", markersize=4.5, alpha=0.65,
+        ),
     )
 
-    _ax.set_xlabel("Temperature [°C]", fontsize=12)
-    _ax.set_ylabel("Daily Total Bike Rentals", fontsize=12)
-    _ax.set_title("Bridging Q3 & Q4: Daily Rentals vs. Temperature & Weather", fontsize=14, fontweight="bold", pad=12)
+    _ax.set_xlabel(_X_AXIS_TITLES[_column], fontsize=12, labelpad=10)
+    _ax.set_ylabel("Daily Total Bike Rentals", fontsize=12, labelpad=10)
+    _ax.set_title(
+        f"Rental Variability & Outliers ({_title_key})",
+        fontsize=14, fontweight="bold", pad=14,
+    )
     _ax.spines[["top", "right"]].set_visible(False)
-    _ax.grid(color="gray", linestyle="--", linewidth=0.5, alpha=0.4)
-    _ax.legend(title="Weather Situation", frameon=False)
+    _ax.tick_params(axis="both", labelsize=11)
+    _ax.set_axisbelow(True)
+    _ax.grid(axis="y", color="gray", linestyle="--", linewidth=0.5, alpha=0.45)
     plt.close(_fig)
 
     mo.vstack([
         mo.md(
-            f"### Correlation with Weather (Bridge to Q4)\n"
-            f"* **Temperature (`temp`):** $r = {_corr['temp']:.2f}$ (strong positive — warmer days drive higher volume)\n"
-            f"* **Windspeed (`windspeed`):** $r = {_corr['windspeed']:.2f}$ (weak negative)\n"
-            f"* **Humidity (`hum`):** $r = {_corr['hum']:.2f}$ (very weak negative)\n\n"
+            "### Conditional Distributions & Outliers\n"
+            "**Box** = IQR (middle 50%) · **Line** = median · **Orange diamond** = mean · "
+            "**Dots** = outliers ($> 1.5 \\times \\text{IQR}$)."
+        ),
+        group_dropdown,
+        mo.center(_fig),
+    ])
+
+
+@app.cell(hide_code=True)
+def _(day_df, mo, np, plt):
+    _work = day_df[day_df["workingday"] == 1]
+    _nonwork = day_df[day_df["workingday"] == 0]
+
+    _reg_w, _reg_nw = _work["registered"].mean(), _nonwork["registered"].mean()
+    _cas_w, _cas_nw = _work["casual"].mean(), _nonwork["casual"].mean()
+
+    _fig, (_ax1, _ax2) = plt.subplots(
+        1, 2, figsize=(13, 5.2), gridspec_kw={"width_ratios": [1, 1.25]}
+    )
+
+    # Left panel: Connected slope chart showing rider regime flip
+    _x_pos = [0, 1]
+    _ax1.plot(_x_pos, [_reg_w, _reg_nw], color="#4b78a8", linewidth=3, zorder=3)
+    _ax1.plot(_x_pos, [_cas_w, _cas_nw], color="#d95f02", linewidth=3, zorder=3)
+
+    _ax1.scatter(_x_pos, [_reg_w, _reg_nw], color="#4b78a8", s=110, zorder=4)
+    _ax1.scatter(_x_pos, [_cas_w, _cas_nw], color="#d95f02", s=110, zorder=4)
+
+    _ax1.text(
+        -0.06, _reg_w, f"Registered\n{_reg_w:,.0f}",
+        ha="right", va="center", fontsize=10.5, fontweight="bold", color="#4b78a8",
+    )
+    _ax1.text(
+        1.06, _reg_nw, f"{_reg_nw:,.0f}\n(-{(_reg_w - _reg_nw) / _reg_w * 100:.0f}%)",
+        ha="left", va="center", fontsize=10.5, fontweight="bold", color="#4b78a8",
+    )
+
+    _ax1.text(
+        -0.06, _cas_w, f"Casual\n{_cas_w:,.0f}",
+        ha="right", va="center", fontsize=10.5, fontweight="bold", color="#d95f02",
+    )
+    _ax1.text(
+        1.06, _cas_nw, f"{_cas_nw:,.0f}\n(+{(_cas_nw - _cas_w) / _cas_w * 100:.0f}%)",
+        ha="left", va="center", fontsize=10.5, fontweight="bold", color="#d95f02",
+    )
+
+    _ax1.set_xlim(-0.45, 1.45)
+    _ax1.set_ylim(0, max(_reg_w, _reg_nw) * 1.18)
+    _ax1.set_xticks([0, 1], labels=["Working Day", "Weekend / Holiday"])
+    _ax1.set_ylabel("Mean Daily Rentals", fontsize=12, labelpad=10)
+    _ax1.set_title("The Rider Regime Flip", fontsize=13.5, fontweight="bold", pad=14)
+    _ax1.spines[["top", "right"]].set_visible(False)
+    _ax1.tick_params(axis="both", labelsize=11)
+    _ax1.grid(axis="y", color="gray", linestyle="--", linewidth=0.5, alpha=0.45)
+
+    # Right panel: Smooth KDE density curves of total daily demand
+    _grid = np.linspace(0, day_df["cnt"].max() * 1.05, 300)
+
+    def _gaussian_kde(values, grid):
+        _n = len(values)
+        _bw = 1.06 * np.std(values, ddof=1) * (_n ** (-1 / 5))
+        _diff = (grid[:, None] - values[None, :]) / _bw
+        return np.mean(np.exp(-0.5 * _diff ** 2), axis=1) / (_bw * np.sqrt(2 * np.pi))
+
+    _kde_w = _gaussian_kde(_work["cnt"].values, _grid)
+    _kde_nw = _gaussian_kde(_nonwork["cnt"].values, _grid)
+
+    _med_w = _work["cnt"].median()
+    _med_nw = _nonwork["cnt"].median()
+
+    _ax2.plot(_grid, _kde_w, color="#4b78a8", linewidth=2.5, label=f"Working Day (n={len(_work)})")
+    _ax2.fill_between(_grid, _kde_w, color="#4b78a8", alpha=0.18)
+
+    _ax2.plot(_grid, _kde_nw, color="#d95f02", linewidth=2.5, label=f"Weekend / Holiday (n={len(_nonwork)})")
+    _ax2.fill_between(_grid, _kde_nw, color="#d95f02", alpha=0.18)
+
+    _ax2.axvline(_med_w, color="#4b78a8", linestyle=":", linewidth=1.8)
+    _ax2.axvline(_med_nw, color="#d95f02", linestyle=":", linewidth=1.8)
+
+    _ax2.set_xlabel("Daily Total Bike Rentals", fontsize=12, labelpad=10)
+    _ax2.set_ylabel("Density", fontsize=12, labelpad=10)
+    _ax2.set_title("Total Daily Demand Distribution", fontsize=13.5, fontweight="bold", pad=14)
+    _ax2.spines[["top", "right"]].set_visible(False)
+    _ax2.tick_params(axis="both", labelsize=11)
+    _ax2.set_yticks([])
+    _ax2.legend(frameon=False, fontsize=10.5, loc="upper right")
+
+    _fig.tight_layout(pad=2.2)
+    plt.close(_fig)
+
+    mo.vstack([
+        mo.md(
+            f"### Working Days vs. Weekends & Holidays\n"
+            f"Total medians stay close (**{_med_w:,.0f}** vs. **{_med_nw:,.0f}**, right), "
+            f"but rider roles flip (left): registered commuters drop while casual riders more than double—explaining "
+            f"sharp weekend and holiday spikes."
         ),
         mo.center(_fig),
     ])
@@ -644,14 +401,152 @@ def _(day_df, mo, plt):
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
-    #Comment:
-    Day of the week was already plotted in question 1. Season and month plots both look nice, whereby the season one is more important. Try to find more trends here.
+    To understand why two days with similar temperatures can still end up at very different rental levels, we split the dataset into working days versus weekends and holidays.
+
+    Lets start with the density curves on the right, which show the distribution of total daily rentals. Both curves cover a very **similar range**, and their dashed median lines sit right next to each other. If you only looked at total rides, you might assume day type barely changes daily volume.
+
+    However, the slope chart on the left uncovers a complete regime flip in rider composition. **On working days, registered users—mostly regular commuters—dominate the system, while casual ridership stays relatively low**. **On weekends and holidays, that reverses: registered ridership drops noticeably, while casual ridership more than doubles**.
+
+    Notice how the shapes of the density curves on the right reflect that shift too—working days cluster around steady commuter levels, whereas weekends and holidays spread out more broadly. Because leisure riders respond much more strongly to pleasant weather and city events than daily commuters do, this shift directly explains why warm holidays and Saturdays like July 4th and September 15th produce our sharpest upward spikes.
     """)
 
 
-@app.cell
-def _():
-    return
+@app.cell(hide_code=True)
+def _(day_df, mo, np, plt):
+    _r_temp = day_df["cnt"].corr(day_df["temp"])
+    _r_atemp = day_df["cnt"].corr(day_df["atemp"])
+    _r_hum = day_df["cnt"].corr(day_df["hum"])
+    _r_wind = day_df["cnt"].corr(day_df["windspeed"])
+
+    _temp_c = day_df["temp"] * 41
+    _cnt = day_df["cnt"]
+
+    _WEATHER_COLORS = {1: "#4b78a8", 2: "#d95f02", 3: "#1f2937"}
+    _WEATHER_LABELS = {
+        1: "1: Clear / Few Clouds",
+        2: "2: Mist / Cloudy",
+        3: "3: Light Snow / Rain",
+    }
+
+    _fig, _ax = plt.subplots(figsize=(12, 5.5))
+
+    _slope, _intercept = np.polyfit(_temp_c, _cnt, 1)
+    _x_line = np.linspace(_temp_c.min(), _temp_c.max(), 200)
+    _y_line = _slope * _x_line + _intercept
+    _ax.plot(
+        _x_line, _y_line,
+        color="#1f2937", linestyle="--", linewidth=1.8, alpha=0.75, zorder=2,
+        label=f"Linear Trend (r = {_r_temp:.2f})",
+    )
+
+    for _w in [1, 2, 3]:
+        _mask = day_df["weathersit"] == _w
+        _ax.scatter(
+            _temp_c[_mask],
+            _cnt[_mask],
+            color=_WEATHER_COLORS[_w],
+            label=_WEATHER_LABELS[_w],
+            alpha=0.68,
+            edgecolors="white",
+            linewidth=0.5,
+            s=48,
+            zorder=3,
+        )
+
+    _min_row = day_df.loc[_cnt.idxmin()]
+    _max_row = day_df.loc[_cnt.idxmax()]
+
+    _min_date = _min_row["dteday"].strftime("%Y-%m-%d")
+    _max_date = _max_row["dteday"].strftime("%Y-%m-%d")
+
+    _ax.annotate(
+        f"Lowest: {_min_date} ({int(_min_row['cnt'])} rides)",
+        xy=(_min_row["temp"] * 41, _min_row["cnt"]),
+        xytext=(_min_row["temp"] * 41 + 2.5, _min_row["cnt"] + 900),
+        arrowprops=dict(arrowstyle="->", color="#1f2937", lw=1.2),
+        fontsize=10,
+        fontweight="bold",
+        color="#1f2937",
+        zorder=4,
+    )
+    _ax.annotate(
+        f"Highest: {_max_date} ({int(_max_row['cnt']):,} rides)",
+        xy=(_max_row["temp"] * 41, _max_row["cnt"]),
+        xytext=(_max_row["temp"] * 41 - 13.5, _max_row["cnt"] - 350),
+        arrowprops=dict(arrowstyle="->", color="#1f2937", lw=1.2),
+        fontsize=10,
+        fontweight="bold",
+        color="#1f2937",
+        zorder=4,
+    )
+
+    _ax.set_xlabel("Temperature [°C]", fontsize=12, labelpad=10)
+    _ax.set_ylabel("Daily Total Bike Rentals", fontsize=12, labelpad=10)
+    _ax.set_title(
+        "Daily Rentals vs. Temperature & Weather (Bridge to Q4)",
+        fontsize=14, fontweight="bold", pad=14,
+    )
+    _ax.spines[["top", "right"]].set_visible(False)
+    _ax.tick_params(axis="both", labelsize=11)
+    _ax.set_axisbelow(True)
+    _ax.grid(color="gray", linestyle="--", linewidth=0.5, alpha=0.4)
+    _ax.legend(frameon=False, fontsize=10.5, loc="upper left")
+    _fig.tight_layout(pad=1.5)
+    plt.close(_fig)
+
+    mo.vstack([
+        mo.md(
+            f"### Pearson Correlation & Bridge to Q4\n"
+            f"**Temperature (`temp`)** is the strongest linear driver ($r = {_r_temp:.2f}$; "
+            f"`atemp` $r = {_r_atemp:.2f}$), while **windspeed** ($r = {_r_wind:.2f}$) and "
+            f"**humidity** ($r = {_r_hum:.2f}$) show weak linear links. Severe weather (`weathersit = 3`) "
+            f"breaks the trend downward—handing off directly to **Question 4**."
+        ),
+        mo.center(_fig),
+    ])
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    ### Pearson Correlation & Key Takeaways
+
+    We measured the **Pearson correlation coefficient ($r$)** between daily total bike rentals and the main continuous weather variables. **Temperature (`temp`)** shows a strong positive linear correlation of **$r = 0.63$** (`atemp` **$r = 0.63$**), driving much of the seasonal rise along the dashed trendline before flattening slightly above ~30 °C. Meanwhile, **windspeed** ($r = -0.23$) and **humidity** ($r = -0.10$) show weak linear correlations on their own, yet coloring by **weather situation (`weathersit`)** reveals clear vertical separation:
+
+    1. **Clear / Few Clouds (`weathersit = 1`, blue):** Clusters along the upper edge of demand, including the all-time high on **Sep 15, 2012 (8,714 rentals)**.
+    2. **Mist / Cloudy (`weathersit = 2`, orange):** Shifts lower across most temperature bands.
+    3. **Light Snow / Rain (`weathersit = 3`, dark grey):** Drops sharply regardless of temperature, including **Oct 29, 2012 (22 rentals)** during Hurricane Sandy.
+
+    Together, **year-over-year growth (2011 to 2012)**, **day type and rider mix**, and **asymmetric downward weather shocks** explain why wide vertical spread remains at similar temperatures.
+    """)
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    ### Speaker Script: Pearson Correlation
+
+
+    We measured the Pearson correlation coefficient ($r$) between daily total bike rentals and the main continuous weather variables in the dataset. First, temperature (`temp`) shows a strong positive linear correlation of $r = 0.63$, and feels-like temperature (`atemp`) tracks almost identically at $r = 0.63$. In practical terms, warmer temperatures explain a large share of the macro rise from winter lows into spring and summer peaks—visible right along the dashed trendline cutting upward across the scatter plot. Notice also that at the very top end of temperature—around 30 degrees Celsius and above—the upward climb starts to level off slightly, suggesting that extreme heat stops adding extra demand once conditions become uncomfortable.
+
+    By contrast, the other continuous weather variables show much weaker linear relationships on a daily aggregate level. Windspeed has a weak negative correlation of $r = -0.23$, and humidity sits at $r = -0.10$. Looking at those numbers in isolation, someone might assume weather beyond temperature barely matters—but plotting the points colored by categorical weather situation (`weathersit`) tells a very different story.
+
+    Look at how the three weather categories separate vertically even at the exact same temperature:
+    1. Clear and partly cloudy days (`weathersit = 1`, in blue) sit along the upper edge of the cloud, including our all-time peak on September 15, 2012, with 8,714 rentals at a mild, comfortable temperature.
+    2. Mist and overcast days (`weathersit = 2`, in orange) shift noticeably lower across almost every temperature band.
+    3. Light snow and rain days (`weathersit = 3`, in dark grey) sit near the bottom of the chart regardless of how warm the air is—including October 29, 2012, during Hurricane Sandy, where rentals collapsed to just 22 rides despite a moderate autumn temperature around 18 degrees Celsius.
+
+    This brings together everything we found in Question 3. First, year-over-year growth between 2011 and 2012 accounts for the wide vertical band of blue points at similar temperatures—2012 sits higher than 2011 across the entire temperature range. Second, day type and rider mix explain why warm weekends and holidays spike higher than weekdays. Third, downward shocks are asymmetric: bad weather causes sudden, steep drops below the trendline, while upward peaks are bounded by system capacity and daylight.
+    """)
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    ### Transition to Question 4
+
+    We have mapped *how much* daily rentals vary and *which* days stand out as unusually quiet or busy—showing that temperature tracks closely with overall volume while extreme weather and special days create sharp departures. Next, **Ming** will take us deeper into **Question 4** to unpack how specific weather conditions shape rental demand.
+    """)
 
 
 if __name__ == "__main__":
