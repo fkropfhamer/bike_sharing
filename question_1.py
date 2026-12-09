@@ -717,14 +717,14 @@ def _(data_day, mo, plt):
 
     for _i, _box in enumerate(_box_weekday["boxes"]): #enumerate function loops over an iterable, getting both the index and the value
         _box.set_facecolor(
-            "#cbd5e1" if _i < 5 else "#e7e5e4"
+            "#cbd5e1" if _i < 5 else "#C8DFCB"
         )
 
     # ── Grouping strip below the axis ───────────
 
     for _start, _width, _label, _color in [
         (0.55, 4.9, "Monday – Friday", "#cbd5e1"),
-        (5.55, 1.9, "Weekend", "#e7e5e4")
+        (5.55, 1.9, "Weekend", "#C8DFCB")
     ]:
 
         ax_weekday.add_patch(
