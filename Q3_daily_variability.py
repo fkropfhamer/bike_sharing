@@ -23,7 +23,7 @@ def _():
     import matplotlib.pyplot as plt
     from matplotlib.patches import Rectangle, Patch
 
-    return Patch, Rectangle, mo, np, pd, plt
+    return Patch, Rectangle, mo, pd, plt
 
 
 @app.cell(hide_code=True)
@@ -101,7 +101,7 @@ def _(mo):
     return (year_selector,)
 
 
-@app.cell
+@app.cell(hide_code=True)
 def _(Patch, Rectangle, day_df, mo, plt, year_selector):
     from matplotlib.lines import Line2D
 
@@ -332,99 +332,6 @@ def _(day_df, group_dropdown, mo, plt):
     ])
 
 
-@app.cell(disabled=True, hide_code=True)
-def _(day_df, mo, np, plt):
-    _work = day_df[day_df["workingday"] == 1]
-    _nonwork = day_df[day_df["workingday"] == 0]
-
-    _reg_w, _reg_nw = _work["registered"].mean(), _nonwork["registered"].mean()
-    _cas_w, _cas_nw = _work["casual"].mean(), _nonwork["casual"].mean()
-
-    _fig, (_ax1, _ax2) = plt.subplots(
-        1, 2, figsize=(13, 5.2), gridspec_kw={"width_ratios": [1, 1.25]}
-    )
-
-    # Left panel: Connected slope chart showing rider regime flip
-    _x_pos = [0, 1]
-    _ax1.plot(_x_pos, [_reg_w, _reg_nw], color="#4b78a8", linewidth=3, zorder=3)
-    _ax1.plot(_x_pos, [_cas_w, _cas_nw], color="#d95f02", linewidth=3, zorder=3)
-
-    _ax1.scatter(_x_pos, [_reg_w, _reg_nw], color="#4b78a8", s=110, zorder=4)
-    _ax1.scatter(_x_pos, [_cas_w, _cas_nw], color="#d95f02", s=110, zorder=4)
-
-    _ax1.text(
-        -0.06, _reg_w, f"Registered\n{_reg_w:,.0f}",
-        ha="right", va="center", fontsize=10.5, fontweight="bold", color="#4b78a8",
-    )
-    _ax1.text(
-        1.06, _reg_nw, f"{_reg_nw:,.0f}\n(-{(_reg_w - _reg_nw) / _reg_w * 100:.0f}%)",
-        ha="left", va="center", fontsize=10.5, fontweight="bold", color="#4b78a8",
-    )
-
-    _ax1.text(
-        -0.06, _cas_w, f"Casual\n{_cas_w:,.0f}",
-        ha="right", va="center", fontsize=10.5, fontweight="bold", color="#d95f02",
-    )
-    _ax1.text(
-        1.06, _cas_nw, f"{_cas_nw:,.0f}\n(+{(_cas_nw - _cas_w) / _cas_w * 100:.0f}%)",
-        ha="left", va="center", fontsize=10.5, fontweight="bold", color="#d95f02",
-    )
-
-    _ax1.set_xlim(-0.45, 1.45)
-    _ax1.set_ylim(0, max(_reg_w, _reg_nw) * 1.18)
-    _ax1.set_xticks([0, 1], labels=["Working Day", "Weekend / Holiday"])
-    _ax1.set_ylabel("Mean Daily Rentals", fontsize=12, labelpad=10)
-    _ax1.set_title("The Rider Regime Flip", fontsize=13.5, fontweight="bold", pad=14)
-    _ax1.spines[["top", "right"]].set_visible(False)
-    _ax1.tick_params(axis="both", labelsize=11)
-    _ax1.grid(axis="y", color="gray", linestyle="--", linewidth=0.5, alpha=0.45)
-
-    # Right panel: Smooth KDE density curves of total daily demand
-    _grid = np.linspace(0, day_df["cnt"].max() * 1.05, 300)
-
-    def _gaussian_kde(values, grid):
-        _n = len(values)
-        _bw = 1.06 * np.std(values, ddof=1) * (_n ** (-1 / 5))
-        _diff = (grid[:, None] - values[None, :]) / _bw
-        return np.mean(np.exp(-0.5 * _diff ** 2), axis=1) / (_bw * np.sqrt(2 * np.pi))
-
-    _kde_w = _gaussian_kde(_work["cnt"].values, _grid)
-    _kde_nw = _gaussian_kde(_nonwork["cnt"].values, _grid)
-
-    _med_w = _work["cnt"].median()
-    _med_nw = _nonwork["cnt"].median()
-
-    _ax2.plot(_grid, _kde_w, color="#4b78a8", linewidth=2.5, label=f"Working Day (n={len(_work)})")
-    _ax2.fill_between(_grid, _kde_w, color="#4b78a8", alpha=0.18)
-
-    _ax2.plot(_grid, _kde_nw, color="#d95f02", linewidth=2.5, label=f"Weekend / Holiday (n={len(_nonwork)})")
-    _ax2.fill_between(_grid, _kde_nw, color="#d95f02", alpha=0.18)
-
-    _ax2.axvline(_med_w, color="#4b78a8", linestyle=":", linewidth=1.8)
-    _ax2.axvline(_med_nw, color="#d95f02", linestyle=":", linewidth=1.8)
-
-    _ax2.set_xlabel("Daily Total Bike Rentals", fontsize=12, labelpad=10)
-    _ax2.set_ylabel("Density", fontsize=12, labelpad=10)
-    _ax2.set_title("Total Daily Demand Distribution", fontsize=13.5, fontweight="bold", pad=14)
-    _ax2.spines[["top", "right"]].set_visible(False)
-    _ax2.tick_params(axis="both", labelsize=11)
-    _ax2.set_yticks([])
-    _ax2.legend(frameon=False, fontsize=10.5, loc="upper right")
-
-    _fig.tight_layout(pad=2.2)
-    plt.close(_fig)
-
-    mo.vstack([
-        mo.md(
-            f"### Working Days vs. Weekends & Holidays\n"
-            f"Total medians stay close (**{_med_w:,.0f}** vs. **{_med_nw:,.0f}**, right), "
-            f"but rider roles flip (left): registered commuters drop while casual riders more than double—explaining "
-            f"sharp weekend and holiday spikes."
-        ),
-        mo.center(_fig),
-    ])
-
-
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
@@ -438,121 +345,13 @@ def _(mo):
     """)
 
 
-@app.cell(disabled=True)
-def _():
-    # _temp_c = day_df["temp"] * 47 - 8
-    # _cnt = day_df["cnt"]
-
-    # _r_pearson = float(_temp_c.corr(_cnt, method="pearson"))
-    # _rho_spearman = float(_temp_c.corr(_cnt, method="spearman"))
-
-    # _fig, _ax = plt.subplots(figsize=(12, 5.2))
-
-    # _ax.scatter(
-    #     _temp_c,
-    #     _cnt,
-    #     color="#4b78a8",
-    #     alpha=0.65,
-    #     edgecolors="white",
-    #     linewidth=0.5,
-    #     s=50,
-    #     zorder=3,
-    # )
-
-    # _min_idx = _cnt.idxmin()
-    # _max_idx = _cnt.idxmax()
-
-    # _min_date = day_df.loc[_min_idx, "dteday"].strftime("%Y-%m-%d")
-    # _max_date = day_df.loc[_max_idx, "dteday"].strftime("%Y-%m-%d")
-
-    # _min_cnt = int(day_df.loc[_min_idx, "cnt"])
-    # _max_cnt = int(day_df.loc[_max_idx, "cnt"])
-
-    # _min_t = float(_temp_c.loc[_min_idx])
-    # _max_t = float(_temp_c.loc[_max_idx])
-
-    # _ax.annotate(
-    #     f"Min: {_min_date} ({_min_cnt:,})",
-    #     xy=(_min_t, _min_cnt),
-    #     xytext=(_min_t + 2.0, _min_cnt + 1100),
-    #     arrowprops=dict(arrowstyle="->", color="#1f2937", lw=1.2),
-    #     fontsize=10,
-    #     fontweight="bold",
-    #     color="#1f2937",
-    #     zorder=4,
-    # )
-    # _ax.annotate(
-    #     f"Max: {_max_date} ({_max_cnt:,})",
-    #     xy=(_max_t, _max_cnt),
-    #     xytext=(_max_t - 13.0, _max_cnt - 300),
-    #     arrowprops=dict(arrowstyle="->", color="#1f2937", lw=1.2),
-    #     fontsize=10,
-    #     fontweight="bold",
-    #     color="#1f2937",
-    #     zorder=4,
-    # )
-
-    # _ax.set_xlabel("Temperature [°C] (temp × 47 − 8)", fontsize=12, labelpad=10)
-    # _ax.set_ylabel("Daily Total Bike Rentals", fontsize=12, labelpad=10)
-    # _ax.set_title(
-    #     f"Daily Rentals vs. Temperature  |  Pearson r = {_r_pearson:.2f}, Spearman ρ = {_rho_spearman:.2f}",
-    #     fontsize=13.5,
-    #     fontweight="bold",
-    #     pad=14,
-    # )
-    # _ax.spines[["top", "right"]].set_visible(False)
-    # _ax.tick_params(axis="both", labelsize=11)
-    # _ax.set_axisbelow(True)
-    # _ax.grid(axis="y", color="gray", linestyle="--", linewidth=0.5, alpha=0.4)
-    # _fig.tight_layout(pad=1.5)
-    # plt.close(_fig)
-
-    # mo.vstack([
-    #     mo.md(
-    #         f"### Temperature & Daily Demand\n"
-    #         f"Warmer temperatures strongly drive higher daily rentals (**Pearson $r = {_r_pearson:.2f}$**, "
-    #         f"**Spearman $\\rho = {_rho_spearman:.2f}$**), before leveling off slightly above ~30 °C."
-    #     ),
-    #     mo.center(_fig),
-    # ])
-    return
-
-
-@app.cell(disabled=True, hide_code=True)
-def _(mo):
-    mo.md(r"""
-    a### Speaker Script: Temperature Correlation & Handoff to Minh
-
-    > Finally, to quantify how strongly temperature drives the seasonal wave we saw earlier, we plotted daily rentals against temperature in degrees Celsius using the standard `temp × 47 − 8` scale and calculated two complementary correlation metrics.
-    aa
-    > First is the **Pearson correlation coefficient**, which comes out to $r = 0.63$. Exact calculation-wise, Pearson takes the sample covariance of temperature and daily rentals and divides it by the product of their standard deviations:
-
-    $$r = \frac{\sum_{i=1}^{n} (x_i - \bar{x})(y_i - \bar{y})}{\sqrt{\sum_{i=1}^{n} (x_i - \bar{x})^2 \sum_{i=1}^{n} (y_i - \bar{y})^2}}$$
-
-    > Because it uses the raw centered values $(x_i - \bar{x})$ and $(y_i - \bar{y})$, it specifically captures the strength of the straight-line upward relationship.
-
-    > Second, because the scatter plot starts to flatten slightly above 30 °C—where extreme heat stops adding extra demand—we also computed the **Spearman rank correlation**, which comes out to $\rho = 0.62$. Spearman replaces the raw values with their ranks $R(x_i)$ and $R(y_i)$ and applies the exact same Pearson formula to those ranks:
-
-    $$\rho = \frac{\sum_{i=1}^{n} (R(x_i) - \overline{R(x)})(R(y_i) - \overline{R(y)})}{\sqrt{\sum_{i=1}^{n} (R(x_i) - \overline{R(x)})^2 \sum_{i=1}^{n} (R(y_i) - \overline{R(y)})^2}}$$
-
-    > Seeing $r = 0.63$ and $\rho = 0.62$ sit nearly identically confirms that the positive temperature trend is robust and monotonic—not distorted by single-day extremes.
-
-    > So here we have established the Pearson ($r = 0.63$) and Spearman ($\rho = 0.62$) trend driven by temperature. Notice, though, that wide vertical spread still remains at the same temperature—so I will now hand over to **Minh**, who will take this further and explain the other driving conditions.
-    """)
-
-
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
     ### Speaker Script: Temperature Correlation & Handoff to Minh
-
-    > Finally, to quantify how strongly temperature drives the seasonal wave we saw earlier, we plotted daily rentals (`cnt`) against temperature (`temp_c`, computed as `temp × 47 − 8`) and calculated two complementary correlation metrics.
-
-    > First is the **Pearson correlation coefficient**, which comes out to $r = 0.63$. In plain terms, it is the covariance between `temp_c` and `cnt` divided by the product of their standard deviations:
+    > First is the **Pearson correlation coefficient**, which coes out to $r = 0.63$. In plain terms, it is the covariance between `temp_c` and `cnt` divided by the product of their standard deviations:
 
     $$r = \frac{\operatorname{cov}(\text{temp\_c}, \text{cnt})}{\operatorname{sd}(\text{temp\_c})\,\operatorname{sd}(\text{cnt})}$$
-
-    > Because it uses the actual `temp_c` and `cnt` values directly, it measures how tightly the data follows a straight upward line.
 
     > Second, because the scatter plot starts to flatten slightly above 30 °C—where extreme heat stops adding extra demand—we also computed the **Spearman rank correlation**, which comes out to $\rho = 0.62$. It applies the exact same formula to the **ranks** of `temp_c` and `cnt`:
 
