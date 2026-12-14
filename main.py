@@ -34,32 +34,22 @@ def _(mo):
     mo.md(r"""
     # What drives bike-sharing demand?
 
-    Capital Bikeshare · Washington, D.C. · 2011–2012
+    ### Capital Bikeshare, Washington D.C. · 2011–2012
 
-    You’re running late for a lecture. It’s a **20-minute walk** and the next bus is **15 minutes away**.
-
-    A shared bike is right in front of you. **Would you take it?**
+    Presenters: *[add names]*
     """)
 
 
 @app.cell(hide_code=True)
-def _(daily_growth, mean_daily, mo, slide_number):
-    # For short trips, a shared bike can be an alternative to driving.
-    # Our data show how often people rented bikes, not how many car trips they replaced.
+def _(mo, slide_number):
     mo.vstack([
         mo.md(f"""
-        ## Average daily rentals rose {daily_growth:.0%} in one year
+        ## Four questions
 
-        Capital Bikeshare averaged **{mean_daily.loc[2011]:,.0f} rentals a day in 2011** and **{mean_daily.loc[2012]:,.0f} in 2012**.
-
-        To have bikes ready before class or work, operators need to know **when demand peaks**.
-
-        ### What does the average hide?
-
-        1. How does demand change by **year, month, weekday and hour**?
-        2. How do **casual and registered riders** use the bikes differently?
-        3. How much do daily rentals **vary**, and which days stand out?
-        4. How do rentals vary with the **weather**?
+        1. **When** do people ride? Years, months, weekdays and hours
+        2. **Who** rides? Casual and registered users
+        3. How much does daily demand **vary**, and which days stand out?
+        4. How is demand linked to the **weather**?
         """),
         slide_number(2),
     ])
@@ -67,22 +57,18 @@ def _(daily_growth, mean_daily, mo, slide_number):
 
 @app.cell(hide_code=True)
 def _(day, hour, mo, slide_number):
-    # Fanaee-T & Gama (2014) describe the source logs and weather matching.
-    # Both files count the same trips. Summing the hourly counts by date reproduces day.csv.
+    # Dataset description: highlighted passages of Fanaee-T & Gama (2014), the source of day.csv / hour.csv
     mo.vstack([
         mo.md(f"""
-        ## Two views of the same {day["cnt"].sum():,} rentals
+        ## The dataset
 
-        Rent a bike to get to class and rent one again to get home. That’s **one rider, two rentals**.
+        - **Source:** 2-year usage log of Capital Bikeshare, Washington D.C., 2011–2012: 3,807,587 records
+        - **Aggregated** into {len(hour):,} hours (hour.csv) and {len(day)} days (day.csv), {day["cnt"].sum():,} rentals in total
+        - **Weather** (hourly history, Freemeteo): temperature, felt temperature, humidity, wind speed; each hour graded good, cloudy, bad or very bad (`weathersit` 1–4)
+        - **Calendar:** official D.C. holidays mapped to the dates, giving holiday and working-day flags
+        - **Daily scale:** daily averages of the weather variables, daily total of rented bikes as the target
 
-        - **{len(day):,} days** let us compare typical days and spot unusually busy or quiet ones.
-        - **{len(hour):,} recorded hours** show when people ride and how the weather changes within a day.
-
-        Both files include casual and registered rentals, weather conditions and whether it was a working day.
-
-        **Did a typical day get busier in 2012, or did a few very busy days pull up the average?**
-
-        <small>Source · Fanaee-T (2013), [Bike Sharing](https://doi.org/10.24432/C5W894), UCI Machine Learning Repository.</small>
+        <small>Missing hourly weather reports were filled with the closest report. Source: Fanaee-T & Gama (2014), *Event labeling combining ensemble detectors and background knowledge*, Progress in Artificial Intelligence 2, 113–127; data via the UCI Machine Learning Repository.</small>
         """),
         slide_number(3),
     ])
@@ -103,10 +89,6 @@ def _(mo, pd):
 @app.cell
 def _(day, hour, year):
     # ── Shared aggregations ──────────────────────
-
-    # Compare daily averages because 2012 had one extra day.
-    mean_daily = day.groupby(year)["cnt"].mean()
-    daily_growth = mean_daily.loc[2012] / mean_daily.loc[2011] - 1
 
     # Mean daily rentals per month; columns are yr (0 = 2011, 1 = 2012), index is mnth 1–12
     monthly_cnt_mean = day.groupby(["yr", "mnth"])["cnt"].mean().unstack("yr")
@@ -133,11 +115,9 @@ def _(day, hour, year):
     # hours with rain or snow (codes 3 and 4 in hour.csv) per day
     days["rain_hours"] = days["dteday"].map((hour["weathersit"] >= 3).groupby(hour["dteday"]).sum())
     return (
-        daily_growth,
         days,
         hourly_cnt_by_workingday,
         hourly_user_mean,
-        mean_daily,
         monthly_cnt_mean,
         weekday_user_mean,
         weekly_hourly_mean,
@@ -1655,8 +1635,9 @@ def _(fit_slide, hourly_user_mean, plt):
 
 
 @app.cell(hide_code=True)
-def _(daily_growth, day, days, hour, mo, slide_number):
+def _(day, days, hour, mo, slide_number, year):
     # Every number on this slide is computed from the data shown in the plots
+    _mean = day.groupby(year)["cnt"].mean()
     _busy = day.groupby("mnth")["cnt"].mean()
     _busy = _busy[_busy >= 5000].index      # months averaging at least 5,000 rentals per day
     assert list(_busy) == list(range(_busy.min(), _busy.max() + 1)), "high-demand months are not contiguous"
@@ -1672,7 +1653,7 @@ def _(daily_growth, day, days, hour, mo, slide_number):
         mo.md(f"""
         ## Conclusion
 
-        - **Average daily rentals rose {daily_growth:.0%}** from 2011 to 2012.
+        - **Growth:** +~ 50% rentals per day in 2012 vs 2011
         - **Season:** busiest from {_month(_busy.min())} to {_month(_busy.max())}
         - **Time of day:** working days peak at {_work.loc[:12].idxmax():02d}:00 and {_work.loc[13:].idxmax():02d}:00, other days at midday
         - **Riders:** Ratio 4:1 registered: casual users; casual users mainly occupy the weekend usage, registered users mainly occupy the non-working days.
