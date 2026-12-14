@@ -517,7 +517,7 @@ def _(day, hour, year):
 
 
 @app.cell
-def _(YEAR_COLORS, days, hour, mark_fridays, mo, pd, plt, raw_weather_stats):
+def _(YEAR_COLORS, days, hour, mark_fridays, mo, pd, plt):
     # The tail is sparse: in 2012 just one day had exactly 17 wet hours.
     _labels = ["0 (dry)", "1–2", "3–5", "6–9", "10+"]
     _bands = pd.cut(days["rain_hours"], [-1, 0, 2, 5, 9, 24], labels=_labels)
@@ -545,23 +545,15 @@ def _(YEAR_COLORS, days, hour, mark_fridays, mo, pd, plt, raw_weather_stats):
     assert sorted(_wet) == list(range(_start, 24))
     april_before = _sundays[_sundays["hr"] < _start].groupby("dteday")["cnt"].sum()
     april_after = _sundays[_sundays["hr"] >= _start].groupby("dteday")["cnt"].sum()
-    # The same weekday one week before and one week after, shown next to 22 April.
-    _near = days.set_index("dteday").loc[[_date - _week, _date + _week]]
 
     _fig, _ax = plt.subplots(figsize=(18, 8.5))
     _ink = "#172c42"
     _x = range(len(_labels))
     for _year, _color in YEAR_COLORS.items():
-        # One pair per day, including dry days. Only the line uses the five group averages.
-        _stats = raw_weather_stats.loc[("rain_hours", _year)]
-        _r = _stats["Pearson r"]
-        _rho = _stats["Spearman rho"]
-        _key = f"{_year} average     r = {_r:.2f}     ρ = {_rho:.2f}".replace("-", "−")
-
         _values = rain_means[_year]
         _offset = 25 if _year == 2012 else -23
         _ax.plot(_x, _values, color=_color, linewidth=4, marker="o", markersize=13,
-                 markeredgecolor="white", markeredgewidth=1.5, label=_key)
+                 markeredgecolor="white", markeredgewidth=1.5, label=f"{_year} average")
         for _i, _value in enumerate(_values):
             # Keep the last blue label clear of the April diamond.
             _label_xy = (-63, -13) if _year == 2011 and _i == 4 else (0, _offset)
@@ -574,16 +566,12 @@ def _(YEAR_COLORS, days, hour, mark_fridays, mo, pd, plt, raw_weather_stats):
     # Q3's Sunday is one observation within the 2012 group at the right.
     _ax.scatter(_april_x, april_day["cnt"], s=220, marker="D", facecolor=_ink,
                 edgecolor="white", linewidth=1.5, zorder=5)
-    # Use the empty space below the lines: 22 April against the Sundays before and after.
-    _ax.add_patch(plt.Rectangle((0.20, 330), 3.30, 1290, facecolor="#f2f6fa", edgecolor="#adc0cc"))
+    # Label 22 April in the empty space below the lines. The Sundays before and after are only spoken.
+    _ax.add_patch(plt.Rectangle((0.20, 760), 3.30, 540, facecolor="#f2f6fa", edgecolor="#adc0cc"))
     _ax.annotate("", xy=(_april_x, april_day["cnt"]), xytext=(3.50, april_day["cnt"]),
                  arrowprops={"arrowstyle": "->", "color": _ink, "lw": 2, "shrinkB": 12})
-    _ax.text(1.85, 1255, f"22 April 2012 (Q3)  ·  {april_day['rain_hours']} wet hours  ·  {april_day['cnt']:,} rentals",
+    _ax.text(1.85, 1030, f"22 April 2012 (Q3)  ·  {april_day['rain_hours']} wet hours  ·  {april_day['cnt']:,} rentals",
              ha="center", va="center", fontsize=22, weight="bold", color=_ink)
-    _ax.text(1.85, 690, f"Sundays {(_date - _week).day} and {(_date + _week).day} April:  "
-             f"{_near['rain_hours'].iloc[0]} and {_near['rain_hours'].iloc[1]} wet hours  ·  "
-             f"{_near['cnt'].iloc[0]:,} and {_near['cnt'].iloc[1]:,} rentals",
-             ha="center", va="center", fontsize=20, color="#435c71")
     _ticks = [f"{_label}\n{rain_counts.loc[_label, 2011]} / {rain_counts.loc[_label, 2012]} days"
               for _label in _labels]
     _ax.set_xticks(_x, _ticks)
@@ -593,8 +581,7 @@ def _(YEAR_COLORS, days, hour, mark_fridays, mo, pd, plt, raw_weather_stats):
     _ax.set(title="Days with 10+ wet hours averaged about half as many rentals as dry days",
             xlabel="Recorded hours of rain or snow per day    (day counts shown as 2011 / 2012)", ylabel="Rentals per day")
     _ax.grid(axis="x", visible=False)
-    _ax.legend(loc="upper right", title="Pearson r and Spearman ρ use individual days",
-               title_fontsize=17, fontsize=18, edgecolor="#c8d3df", framealpha=1)
+    _ax.legend(loc="upper right", frameon=False)
     _fig.tight_layout()
     plt.close(_fig)
     mo.center(_fig).style({"max-width": "min(100%, calc((100vh - 190px) * 2))", "margin": "0 auto"})
@@ -639,11 +626,11 @@ def _(
 
     Here are those groups, from dry days on the left to ten or more wet hours on the right. Each dot shows the average rentals per day in one group: blue for twenty eleven, orange for twenty twelve.
 
-    *[Theo đường cam từ trái sang phải, rồi chỉ đường xanh. Không đọc r và ρ trên chú giải; chỉ trả lời khi được hỏi.]*
+    *[Theo đường cam từ trái sang phải, rồi chỉ đường xanh.]*
 
     In both years, the lines go down: days with more wet hours tended to have fewer rentals. In twenty twelve, the average falls from about **six thousand** on dry days to just over **three thousand** on the wettest days, roughly **half**.
 
-    *[Chỉ hình thoi dưới cùng ở nhóm 10+ giờ. Đây là Chủ nhật 22/4, khác với hai thứ Sáu. Rồi chỉ dòng dưới trong khung: hai Chủ nhật 15/4 và 29/4.]*
+    *[Chỉ hình thoi dưới cùng ở nhóm 10+ giờ. Đây là Chủ nhật 22/4, khác với hai thứ Sáu. Hai Chủ nhật 15/4 và 29/4 chỉ nói, không có trên hình.]*
 
     Now, back to a detail Sajid mentioned earlier. Remember **April twenty-second** on his heatmap? Just **one thousand and twenty-seven rentals** that Sunday. It had **seventeen wet hours**. The Sundays a week before and after had only zero and one wet hour, and over **six thousand rentals** each. That’s why this day stands out as so unusual.
 
@@ -674,7 +661,7 @@ def _(day, mo, rain_means, raw_weather_stats, year):
     | Weather | What we see (2011 / 2012) |
     |:---|:---|
     | **Temperature** | Strongest signal. Rentals rise up to 20–25 °C and fall on the hottest dry days. Felt temperature shows a similar pattern. |
-    | **Rain** (hours from hour.csv) | Dry days averaged {rain_means.loc['0 (dry)', 2011]:,.0f} / {rain_means.loc['0 (dry)', 2012]:,.0f} rentals, days with 10+ wet hours {rain_means.loc['10+', 2011]:,.0f} / {rain_means.loc['10+', 2012]:,.0f}: about half. r {_s.loc[('rain_hours', 2011), 'Pearson r']:.2f} / {_s.loc[('rain_hours', 2012), 'Pearson r']:.2f}. |
+    | **Rain** (hours from hour.csv) | Dry days averaged {rain_means.loc['0 (dry)', 2011]:,.0f} / {rain_means.loc['0 (dry)', 2012]:,.0f} rentals, days with 10+ wet hours {rain_means.loc['10+', 2011]:,.0f} / {rain_means.loc['10+', 2012]:,.0f}: about half. |
     | **Humidity** | Daily humidity had little correlation with rentals in either year (r {_s.loc[('hum', 2011), 'Pearson r']:.2f} / {_s.loc[('hum', 2012), 'Pearson r']:.2f}). |
     | **Wind** | Weak (r {_s.loc[('windspeed', 2011), 'Pearson r']:.2f} / {_s.loc[('windspeed', 2012), 'Pearson r']:.2f}): a secondary signal. |
     | **Weather label** | Clear downward trend from clear to misty to rain/snow days. Median rentals: {_med[(2011, 1)]:,.0f} / {_med[(2012, 1)]:,.0f} → {_med[(2011, 2)]:,.0f} / {_med[(2012, 2)]:,.0f} → {_med[(2011, 3)]:,.0f} / {_med[(2012, 3)]:,.0f}. |
