@@ -1,6 +1,6 @@
 import marimo
 
-__generated_with = "0.25.2"
+__generated_with = "0.26.1"
 app = marimo.App(width="medium", layout_file="layouts/main.slides.json")
 
 
@@ -38,7 +38,6 @@ def _(mo):
 
     Presenters: *[add names]*
     """)
-    return
 
 
 @app.cell(hide_code=True)
@@ -54,7 +53,6 @@ def _(mo, slide_number):
         """),
         slide_number(2),
     ])
-    return
 
 
 @app.cell(hide_code=True)
@@ -74,7 +72,6 @@ def _(day, hour, mo, slide_number):
         """),
         slide_number(3),
     ])
-    return
 
 
 @app.cell
@@ -534,7 +531,6 @@ def _(day, fit_slide, plt):
     )
 
     fit_slide(_fig_yr, slide=4)
-    return
 
 
 @app.cell(hide_code=True)
@@ -669,7 +665,6 @@ def _(Line2D, Patch, Rectangle, day, fit_slide, mo, plt, year_selector):
         year_selector,
         fit_slide(_fig, slide=5, fill=0.7),
     ])
-    return
 
 
 @app.cell(hide_code=True)
@@ -762,7 +757,6 @@ def _(day, fit_slide, group_dropdown, mo, plt):
         group_dropdown,
         fit_slide(_fig, slide=6, fill=0.7),
     ])
-    return
 
 
 @app.cell
@@ -891,7 +885,6 @@ def _(fit_slide, monthly_cnt_mean, plt):
     )
 
     fit_slide(_fig_mnth, slide=7)
-    return
 
 
 @app.cell
@@ -924,7 +917,6 @@ def _(WEATHER_STYLE, YEAR_COLORS, day, fit_slide, mark_fridays, plt, year):
         _fig.tight_layout(rect=(0, 0.05, 1, 1))
         _out = fit_slide(_fig, slide=8)
     _out
-    return
 
 
 @app.cell
@@ -963,7 +955,6 @@ def _(
         _fig.tight_layout(rect=(0, 0.05, 1, 1))
         _out = fit_slide(_fig, slide=9)
     _out
-    return
 
 
 @app.cell
@@ -999,7 +990,6 @@ def _(
         _fig.tight_layout(rect=(0, 0.05, 1, 1))
         _out = fit_slide(_fig, slide=10)
     _out
-    return
 
 
 @app.cell
@@ -1044,7 +1034,6 @@ def _(WEATHER_STYLE, day, days, fit_slide, hour, mark_fridays, plt, year):
         _fig.tight_layout()
         _out = fit_slide(_fig, slide=11)
     _out
-    return
 
 
 @app.cell
@@ -1130,7 +1119,6 @@ def _(
         _fig.tight_layout()
         _out = fit_slide(_fig, slide=12)
     _out
-    return
 
 
 @app.cell
@@ -1316,11 +1304,18 @@ def _(day, fit_slide, plt):
     )
 
     fit_slide(_fig_weekday, slide=13)
-    return
 
 
 @app.cell
-def _(casual_color, day, fit_slide, pd, plt, registered_color, yearly_user_sum):
+def _(
+    casual_color,
+    day,
+    fit_slide,
+    pd,
+    plt,
+    registered_color,
+    yearly_user_sum,
+):
     _yearly = pd.DataFrame(
         {
             "casual": yearly_user_sum["casual"].sort_index().values,
@@ -1350,7 +1345,6 @@ def _(casual_color, day, fit_slide, pd, plt, registered_color, yearly_user_sum):
     _ax.legend()
     plt.tight_layout()
     fit_slide(_fig, slide=14)
-    return
 
 
 @app.cell
@@ -1369,7 +1363,6 @@ def _(casual_color, fit_slide, plt, registered_color, weekday_user_mean):
     _ax.set_title('Mean weekday usage by user group')
 
     fit_slide(_fig, slide=15)
-    return
 
 
 @app.cell
@@ -1382,7 +1375,6 @@ def _(plot_weekly_heatmap):
         svg_name="weekly_demand_heatmap.svg",
         slide=16,
     )
-    return
 
 
 @app.cell
@@ -1584,7 +1576,6 @@ def _(fit_slide, hourly_cnt_by_workingday, plt):
     )
 
     fit_slide(_fig_hr, slide=17)
-    return
 
 
 @app.cell
@@ -1597,7 +1588,6 @@ def _(plot_weekly_heatmap):
         svg_name="weekly_demand_heatmap_casual.svg",
         slide=18,
     )
-    return
 
 
 @app.cell
@@ -1610,7 +1600,6 @@ def _(plot_weekly_heatmap):
         svg_name="weekly_demand_heatmap_registered.svg",
         slide=19,
     )
-    return
 
 
 @app.cell
@@ -1627,7 +1616,6 @@ def _(fit_slide, hourly_user_mean, plt):
     _ax_hr.grid(color='gray', linestyle='--', linewidth=0.5)
     plt.legend()
     fit_slide(_fig_hr, slide=20)
-    return
 
 
 @app.cell(hide_code=True)
@@ -1658,7 +1646,6 @@ def _(day, days, hour, mo, slide_number, year):
         """),
         slide_number(21),
     ])
-    return
 
 
 if __name__ == "__main__":
