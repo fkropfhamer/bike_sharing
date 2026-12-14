@@ -1,7 +1,7 @@
 import marimo
 
 __generated_with = "0.25.2"
-app = marimo.App(width="medium", layout_file="layouts/q4_weather.slides.json")
+app = marimo.App(width="medium")
 
 
 @app.cell
