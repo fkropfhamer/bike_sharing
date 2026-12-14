@@ -521,19 +521,14 @@ def _(day, fit_slide, plt):
 
 @app.cell(hide_code=True)
 def _(mo):
-    year_selector = mo.ui.dropdown(
-        options={
-            "2011 Only": 0,
-            "2012 Only": 1,
-        },
-        value="2011 Only",
-        label="Select year:",
+    year_selector = mo.ui.radio(
+        options={"2011": 0, "2012": 1}, value="2011", inline=True, label="Year"
     )
     return (year_selector,)
 
 
 @app.cell(hide_code=True)
-def _(Line2D, Patch, Rectangle, chart_title, day, fit_slide, mo, plt, slate_ocean, year_selector):
+def _(Line2D, Patch, Rectangle, chart_title, day, fit_slide, mo, plt, year_selector):
     _year = year_selector.value
     _data = day[day["yr"] == _year]
     _calendar = (
@@ -541,17 +536,23 @@ def _(Line2D, Patch, Rectangle, chart_title, day, fit_slide, mo, plt, slate_ocea
         .pivot(index="mnth", columns="day_number", values="cnt")
         .reindex(index=range(1, 13), columns=range(1, 32))
     )
-    _cmap = slate_ocean.copy()
+    # Darken mid-range blues on the daily calendar only. The scale is shared across years.
+    _cmap = plt.matplotlib.colors.LinearSegmentedColormap.from_list(
+        "daily_rentals",
+        ["#f1f5f9", "#bfd5e6", "#83b6d5", "#488eb9", "#266f9e",
+         "#195580", "#123e65", "#0c2c4c", "#061a33"],
+    )
     _cmap.set_bad("white")
     _fig, _ax = plt.subplots(figsize=(16, 7))
-    _fig.subplots_adjust(left=0.07, right=0.93, top=0.72, bottom=0.16)
+    _fig.subplots_adjust(left=0.07, right=0.93, top=0.75, bottom=0.16)
     chart_title(
         _fig, f"Daily rentals in {2011 + _year}",
         "Darker blue means more rentals. A cross marks a date outside the month.",
         left=0.07,
     )
     # Keep one colour scale so a given rental count looks the same in either year.
-    _image = _ax.imshow(_calendar, cmap=_cmap, aspect="auto", vmin=0, vmax=day["cnt"].max())
+    _image = _ax.imshow(_calendar, cmap=_cmap, aspect="auto", interpolation="nearest",
+                        vmin=0, vmax=day["cnt"].max())
     # Make impossible dates unambiguous even in a greyscale projection.
     _missing_rows, _missing_cols = _calendar.isna().to_numpy().nonzero()
     _ax.scatter(_missing_cols, _missing_rows, marker="x", s=32, linewidths=1.3, color="#94a3b8")
@@ -565,8 +566,8 @@ def _(Line2D, Patch, Rectangle, chart_title, day, fit_slide, mo, plt, slate_ocea
     _ax.spines[:].set_visible(False)
     _ax.set_xticks([x - 0.5 for x in range(32)], minor=True)
     _ax.set_yticks([y - 0.5 for y in range(13)], minor=True)
-    _ax.grid(which="minor", color="white", linewidth=1.5)
-    _ax.tick_params(which="both", length=0, labelsize=13, pad=6)
+    _ax.grid(which="minor", color="white", linewidth=1.1)
+    _ax.tick_params(which="both", length=0, labelsize=14, pad=6)
 
     _holidays = _data[_data["holiday"] == 1]
     _ax.scatter(
@@ -580,13 +581,15 @@ def _(Line2D, Patch, Rectangle, chart_title, day, fit_slide, mo, plt, slate_ocea
         _quiet, _busy = [(10, 29), (4, 22)], [(9, 15), (3, 23)]
     _legend = []
     for _label, _dates, _colour in [
-        ("Unusually quiet", _quiet, "#E09F3E"),
-        ("Unusually busy", _busy, "#D1495B"),
+        ("Unusually quiet", _quiet, "#C96A00"),
+        ("Unusually busy", _busy, "#DE4058"),
     ]:
         _labels = []
         for _month, _date in _dates:
-            _ax.add_patch(Rectangle((_date - 1.5, _month - 1.5), 1, 1, fill=False,
-                                    edgecolor=_colour, linewidth=3.0, zorder=5))
+            # A narrow white edge keeps the outlines visible even on the darkest dates.
+            for _edge, _width in [("white", 5.2), (_colour, 3.2)]:
+                _ax.add_patch(Rectangle((_date - 1.5, _month - 1.5), 1, 1, fill=False,
+                                        edgecolor=_edge, linewidth=_width, zorder=5))
             _labels.append(f"{_months[_month - 1]} {_date}")
         _legend.append(Patch(facecolor="none", edgecolor=_colour, linewidth=2.5,
                              label=f"{_label} ({', '.join(_labels)})"))
@@ -603,20 +606,15 @@ def _(Line2D, Patch, Rectangle, chart_title, day, fit_slide, mo, plt, slate_ocea
 
 @app.cell(hide_code=True)
 def _(mo):
-    group_dropdown = mo.ui.dropdown(
-        options={
-            "By Season": "season",
-            "By Month": "mnth",
-        },
-        value="By Season",
-        label="Group boxplots by:",
+    group_selector = mo.ui.radio(
+        options={"Season": "season", "Month": "mnth"}, value="Season", inline=True, label="Group by"
     )
-    return (group_dropdown,)
+    return (group_selector,)
 
 
 @app.cell(hide_code=True)
-def _(box_style, chart_title, clean_axes, day, fit_slide, group_dropdown, mo, plt):
-    _column = group_dropdown.value
+def _(box_style, chart_title, clean_axes, day, fit_slide, group_selector, mo, plt):
+    _column = group_selector.value
     _labels = {
         "season": ["Winter", "Spring", "Summer", "Fall"],
         "mnth": ["Jan", "Feb", "Mar", "Apr", "May", "Jun",
@@ -634,7 +632,7 @@ def _(box_style, chart_title, clean_axes, day, fit_slide, group_dropdown, mo, pl
     _ax.set_ylabel("Daily rental counts")
     _ax.set_ylim(bottom=0)
     clean_axes(_ax)
-    mo.vstack([group_dropdown, fit_slide(_fig, slide=6, fill=0.73)])
+    mo.vstack([group_selector, fit_slide(_fig, slide=6, fill=0.73)])
 
 
 @app.cell(hide_code=True)
@@ -678,11 +676,23 @@ def _(day):
                             bbox=dict(boxstyle="round,pad=0.28", fc="white", ec=colour, lw=1.8),
                             arrowprops=dict(arrowstyle="-", color=colour, lw=2, shrinkB=7))
 
-    return (mark_fridays,)
+    def scatter_years(ax, x, year, stats=None):
+        # Hollow and solid markers keep the years distinct even on a dim projector.
+        styles = {
+            2011: dict(s=39, facecolors="none", edgecolors="#007951", linewidths=1.45),
+            2012: dict(s=36, facecolors="#1e293b", edgecolors="white", linewidths=0.35),
+        }
+        for y, style in styles.items():
+            label = str(y)
+            if stats is not None:
+                label += f"    Pearson r = {stats.loc[y, 'Pearson r']:.2f}    Spearman ρ = {stats.loc[y, 'Spearman rho']:.2f}"
+            ax.scatter(x[year == y], day.loc[year == y, "cnt"], label=label, **style)
+
+    return mark_fridays, scatter_years
 
 
 @app.cell
-def _(YEAR_COLORS, chart_title, clean_axes, day, fit_slide, mark_fridays, plt, year):
+def _(chart_title, clean_axes, day, fit_slide, mark_fridays, plt, scatter_years, year):
     # Q4 masks only the plotted felt temperature on 17 Aug 2012, when all 24 readings
     # were zero. Neither the raw data nor the correlations are changed.
     _felt = (-16 + 66 * day["atemp"]).mask(day["dteday"] == "2012-08-17")
@@ -692,47 +702,42 @@ def _(YEAR_COLORS, chart_title, clean_axes, day, fit_slide, mark_fridays, plt, y
     chart_title(_fig, "Warmer days tend to be busier, but the relationship bends",
                 "Measured and felt temperature show similar rental patterns.")
     for _i, (_ax, (_name, _values)) in enumerate(zip(_axes, _temps)):
-        for _y, _color in YEAR_COLORS.items():
-            _ax.scatter(_values[year == _y], day.loc[year == _y, "cnt"], s=33,
-                        color=_color, alpha=0.65, linewidths=0, label=str(_y))
+        scatter_years(_ax, _values, year)
         _offsets = [(24, -58), (-100, 12)] if _i == 0 else None
         mark_fridays(_ax, _values, _offsets, fmt=" · {x:.1f}°C\n{:,.0f} rentals")
         _ax.set_title(_name, fontsize=18, color="#334155", pad=12)
         _ax.set_xlabel("°C")
         clean_axes(_ax)
     _axes[0].set_ylabel("Rentals per day")
-    _axes[0].legend(loc="upper left", frameon=False, fontsize=15, markerscale=2)
+    _axes[0].legend(loc="lower right", bbox_to_anchor=(0.98, 0.858),
+                    bbox_transform=_fig.transFigure, frameon=False, fontsize=17,
+                    markerscale=2, ncol=2, handletextpad=0.25, columnspacing=1.3, borderaxespad=0)
     fit_slide(_fig, slide=8)
 
 
 @app.cell
-def _(YEAR_COLORS, chart_title, clean_axes, day, fit_slide, mark_fridays, plt, raw_weather_stats, year):
+def _(chart_title, clean_axes, day, fit_slide, mark_fridays, plt, raw_weather_stats, scatter_years, year):
     # Both scatterplots compare the same years, middle 50% band and two Fridays.
     def weather_scatter(key, values, title, caption, xlabel, offsets, fmt, slide):
         fig, ax = plt.subplots(figsize=(16, 8.5))
         fig.subplots_adjust(left=0.10, right=0.97, top=0.75, bottom=0.16)
-        stats = raw_weather_stats.loc[key]
-        subtitle = "     ·     ".join(
-            f"{y}    Pearson r = {stats.loc[y, 'Pearson r']:.2f}    Spearman ρ = {stats.loc[y, 'Spearman rho']:.2f}"
-            for y in YEAR_COLORS
-        )
         chart_title(fig, title, caption)
-        fig.text(0.10, 0.82, subtitle, fontsize=15, color="#334155")
         q1, q3 = values.quantile([0.25, 0.75])
-        ax.axvspan(q1, q3, color="#dce8f2", alpha=0.65, zorder=0, label="Middle 50% of days")
-        for y, color in YEAR_COLORS.items():
-            ax.scatter(values[year == y], day.loc[year == y, "cnt"], s=35,
-                       color=color, alpha=0.65, linewidths=0, label=str(y))
+        ax.axvspan(q1, q3, color="#dce8f2", alpha=0.65, zorder=0)
+        scatter_years(ax, values, year, stats=raw_weather_stats.loc[key])
+        ax.legend(loc="lower left", bbox_to_anchor=(-0.01, 1.055), ncol=2, frameon=False,
+                  fontsize=15.5, markerscale=1.9, handletextpad=0.2, columnspacing=2, borderaxespad=0)
+        ax.text((q1 + q3) / 2, 0.98, "Middle 50% of days",
+                transform=ax.get_xaxis_transform(), ha="center", va="top",
+                fontsize=13.5, color="#334155", weight="bold")
         mark_fridays(ax, values, offsets, values, fmt)
         if key == "hum":
             zero_count = day.loc[day["hum"] == 0, "cnt"].iloc[0]
             ax.annotate("10 Mar 2011\nZero humidity retained", xy=(0, zero_count),
                         xytext=(6, 2600), fontsize=15, color="#334155",
                         arrowprops=dict(arrowstyle="->", color="#64748b"))
-        ax.set(xlabel=xlabel, ylabel="Rentals per day", ylim=(0, 9500))
+        ax.set(xlabel=xlabel, ylabel="Rentals per day", ylim=(0, 10100))
         clean_axes(ax)
-        ax.legend(loc="upper left" if key == "hum" else "upper right", frameon=False,
-                  fontsize=15, markerscale=2)
         return fit_slide(fig, slide)
 
     weather_scatter(
@@ -748,7 +753,7 @@ def _(day, weather_scatter):
     weather_scatter(
         "windspeed", 67 * day["windspeed"], "Windier days tend to have fewer rentals",
         "The negative association is weak in both years.",
-        "Wind speed (source value × 67, unit undocumented)", [(210, 35), (77, 47)], " · {:.1f}", slide=10,
+        "Wind speed (source value × 67, unit undocumented)", [(210, 35), (114, 39)], " · {:.1f}", slide=10,
     )
 
 
