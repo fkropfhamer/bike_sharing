@@ -78,9 +78,9 @@ def _(day_df, mo, pd):
     mo.vstack([
         mo.md(
             f"### Overall & Seasonal Spread\n"
-            f"Across **731 days**, rentals average **{_overall_mean:,.1f}/day** "
-            f"(SD **{_overall_sd:,.1f}**, CV **{_overall_cv:.2f}**; median **{_overall_med:,.1f}**, "
-            f"IQR **{_overall_iqr:,.1f}**). Summer leads in volume; Winter shows wider relative swings."
+            f"Across all 731 days, daily rentals average **{_overall_mean:,.1f}** "
+            f"(SD = **{_overall_sd:,.1f}**, CV = **{_overall_cv:.2f}**), with a median of "
+            f"**{_overall_med:,.1f}** and an IQR of **{_overall_iqr:,.1f}**."
         ),
         mo.ui.table(_seasonal_stats, selection=None),
     ])
@@ -186,9 +186,9 @@ def _(Patch, Rectangle, day_df, mo, plt, year_selector):
 
     mo.vstack([
         mo.md(
-            "### Calendar Heatmap: Seasonal Waves & Single-Day Shocks\n"
-            "Color encodes daily volume (`cividis`: navy = low, yellow = peak; grey = non-existent dates). "
-            "Outlined tiles mark extreme anomalies."
+            "### Calendar Heatmap: Seasonal Rhythm & Highlighted Extremes\n"
+            "Months run top-to-bottom and days 1–31 run left-to-right on a `cividis` scale "
+            "(light grey marks non-existent calendar dates). Outlined boxes flag key anomalies."
         ),
         year_selector,
         mo.center(_fig),
@@ -200,16 +200,16 @@ def _(mo):
     mo.md(r"""
     ### Explaining Unusually Quiet and Busy Days
 
-    A raw count only makes sense in context: **1,500** rentals is normal in January, but a sharp drop in July. Heatmap breaks and outliers ($> 1.5 \times \text{IQR}$) isolate clear drivers:
+    A raw count only makes sense in context: 1,500 rentals is normal in January, but a major drop in July. Combining sudden color breaks in the heatmap with outliers beyond $1.5 \times \text{IQR}$ in the boxplots points to clear weather and event triggers:
 
-    * **Unusually Quiet Days (Severe Weather Shocks):**
-      * **Oct 29, 2012 (22 rentals):** Dataset-wide low—an isolated dark tile in 2012 caused by **Hurricane Sandy** (`weathersit = 3`), with demand still suppressed on **Oct 30 (1,096 rentals)**.
-      * **Apr 22, 2012 (1,027 rentals):** Sharp spring drop caused by heavy rain (`weathersit = 3`), more than 5,100 rentals below the surrounding 3-week median.
-      * **Jan 27, 2011 (431 rentals):** Quietest day of 2011, following a snowstorm on **Jan 26 (`weathersit = 3`, 506 rentals)** with freezing temperatures and icy conditions.
-    * **Unusually Busy Days (Mild Weather, Holidays & Events):**
-      * **Sep 15, 2012 (8,714 rentals):** All-time high on a clear, mild Saturday (`weathersit = 1`) at peak 2012 system adoption.
-      * **Mar 23, 2012 (8,362 rentals):** Largest positive spike relative to its season (+2,321 above the 3-week median), aligning with warm spring weather and D.C.'s **National Cherry Blossom Festival**.
-      * **Jul 4, 2011 (6,043 rentals):** Busiest day of 2011, where warm holiday weather pushed casual rides to over half of total volume (3,065 casual rentals).
+- **Unusually Quiet Days (Severe Weather Shocks):**
+  - **Jan 27, 2011 (431 rentals):** Quietest day of 2011, following a snowstorm on **Jan 26 (`weathersit = 3`, 506 rentals)** with freezing temperatures and icy conditions.
+  - **Oct 29, 2012 (22 rentals):** Dataset-wide low—an isolated dark tile in 2012 caused by **Hurricane Sandy** (`weathersit = 3`), with demand still suppressed on **Oct 30 (1,096 rentals)**.
+  - **Apr 22, 2012 (1,027 rentals):** Sharp spring drop caused by heavy rain (`weathersit = 3`), more than 5,100 rentals below the surrounding 3-week median.
+- **Unusually Busy Days (Mild Weather, Holidays & Events):**
+  - **Jul 4, 2011 (6,043 rentals):** Busiest day of 2011, where warm holiday weather pushed casual rides to over half of total volume (3,065 casual rentals).
+  - **Sep 15, 2012 (8,714 rentals):** All-time high on a clear, mild Saturday (`weathersit = 1`) at peak 2012 system adoption.
+  - **Mar 23, 2012 (8,362 rentals):** Largest positive spike relative to its season (+2,321 above the 3-week median), aligning with warm spring weather and D.C.'s **National Cherry Blossom Festival**.
     """)
 
 
@@ -418,7 +418,7 @@ def _(day_df, mo, plt):
     _r_hum = day_df["cnt"].corr(day_df["hum"])
     _r_wind = day_df["cnt"].corr(day_df["windspeed"])
 
-    _temp_c = day_df["temp"] * 41
+    _temp_c = day_df["temp"] * 47 - 8
     _cnt = day_df["cnt"]
 
     _WEATHER_COLORS = {1: "#4b78a8", 2: "#d95f02", 3: "#1f2937"}
@@ -450,10 +450,13 @@ def _(day_df, mo, plt):
     _min_date = _min_row["dteday"].strftime("%Y-%m-%d")
     _max_date = _max_row["dteday"].strftime("%Y-%m-%d")
 
+    _min_temp_c = _min_row["temp"] * 47 - 8
+    _max_temp_c = _max_row["temp"] * 47 - 8
+
     _ax.annotate(
         f"Lowest: {_min_date} ({int(_min_row['cnt'])} rides)",
-        xy=(_min_row["temp"] * 41, _min_row["cnt"]),
-        xytext=(_min_row["temp"] * 41 + 2.5, _min_row["cnt"] + 900),
+        xy=(_min_temp_c, _min_row["cnt"]),
+        xytext=(_min_temp_c + 2.5, _min_row["cnt"] + 900),
         arrowprops=dict(arrowstyle="->", color="#1f2937", lw=1.2),
         fontsize=10,
         fontweight="bold",
@@ -462,8 +465,8 @@ def _(day_df, mo, plt):
     )
     _ax.annotate(
         f"Highest: {_max_date} ({int(_max_row['cnt']):,} rides)",
-        xy=(_max_row["temp"] * 41, _max_row["cnt"]),
-        xytext=(_max_row["temp"] * 41 - 13.5, _max_row["cnt"] - 350),
+        xy=(_max_temp_c, _max_row["cnt"]),
+        xytext=(_max_temp_c - 13.5, _max_row["cnt"] - 350),
         arrowprops=dict(arrowstyle="->", color="#1f2937", lw=1.2),
         fontsize=10,
         fontweight="bold",
@@ -502,11 +505,11 @@ def _(mo):
     mo.md(r"""
     ### Pearson Correlation & Key Takeaways
 
-    We measured the **Pearson correlation coefficient ($r$)** between daily total bike rentals and the main continuous weather variables. **Temperature (`temp`)** shows a strong positive linear correlation of **$r = 0.63$** (`atemp` **$r = 0.63$**), driving much of the seasonal rise along the dashed trendline before flattening slightly above ~30 °C. Meanwhile, **windspeed** ($r = -0.23$) and **humidity** ($r = -0.10$) show weak linear correlations on their own, yet coloring by **weather situation (`weathersit`)** reveals clear vertical separation:
+    We measured the **Pearson correlation coefficient ($r$)** between daily total bike rentals and the main continuous weather variables. **Temperature (`temp`)** shows a strong positive linear correlation of **$r = 0.63$** (`atemp` **$r = 0.63$**), driving much of the seasonal rise before flattening slightly above ~30 °C. Meanwhile, **windspeed** ($r = -0.23$) and **humidity** ($r = -0.10$) show weak linear correlations on their own, yet coloring by **weather situation (`weathersit`)** reveals clear vertical separation:
 
-    1. **Clear / Few Clouds (`weathersit = 1`, blue):** Clusters along the upper edge of demand, including the all-time high on **Sep 15, 2012 (8,714 rentals)**.
-    2. **Mist / Cloudy (`weathersit = 2`, orange):** Shifts lower across most temperature bands.
-    3. **Light Snow / Rain (`weathersit = 3`, dark grey):** Drops sharply regardless of temperature, including **Oct 29, 2012 (22 rentals)** during Hurricane Sandy.
+1. **Clear / Few Clouds (`weathersit = 1`, blue):** Clusters along the upper edge of demand, including the all-time high on **Sep 15, 2012 (8,714 rentals)**.
+2. **Mist / Cloudy (`weathersit = 2`, orange):** Shifts lower across most temperature bands.
+3. **Light Snow / Rain (`weathersit = 3`, dark grey):** Drops sharply regardless of temperature, including **Oct 29, 2012 (22 rentals)** during Hurricane Sandy.
 
     Together, **year-over-year growth (2011 to 2012)**, **day type and rider mix**, and **asymmetric downward weather shocks** explain why wide vertical spread remains at similar temperatures.
     """)
@@ -518,16 +521,16 @@ def _(mo):
     ### Speaker Script: Pearson Correlation
 
 
-    We measured the Pearson correlation coefficient ($r$) between daily total bike rentals and the main continuous weather variables in the dataset. First, temperature (`temp`) shows a strong positive linear correlation of $r = 0.63$, and feels-like temperature (`atemp`) tracks almost identically at $r = 0.63$. In practical terms, warmer temperatures explain a large share of the macro rise from winter lows into spring and summer peaks—visible right along the dashed trendline cutting upward across the scatter plot. Notice also that at the very top end of temperature—around 30 degrees Celsius and above—the upward climb starts to level off slightly, suggesting that extreme heat stops adding extra demand once conditions become uncomfortable.
+    We measured the Pearson correlation coefficient ($r$) between daily total bike rentals and the main continuous weather variables in the dataset. First, temperature (`temp`) shows a strong positive linear correlation of $r = 0.63$, and feels-like temperature (`atemp`) tracks almost identically at $r = 0.63$. In practical terms, warmer temperatures explain a large share of the macro rise from winter lows into spring and summer peaks across the scatter plot. Notice also that at the very top end of temperature—around 30 degrees Celsius and above—the upward climb starts to level off slightly, suggesting that extreme heat stops adding extra demand once conditions become uncomfortable.
 
     By contrast, the other continuous weather variables show much weaker linear relationships on a daily aggregate level. Windspeed has a weak negative correlation of $r = -0.23$, and humidity sits at $r = -0.10$. Looking at those numbers in isolation, someone might assume weather beyond temperature barely matters—but plotting the points colored by categorical weather situation (`weathersit`) tells a very different story.
 
     Look at how the three weather categories separate vertically even at the exact same temperature:
-    1. Clear and partly cloudy days (`weathersit = 1`, in blue) sit along the upper edge of the cloud, including our all-time peak on September 15, 2012, with 8,714 rentals at a mild, comfortable temperature.
-    2. Mist and overcast days (`weathersit = 2`, in orange) shift noticeably lower across almost every temperature band.
-    3. Light snow and rain days (`weathersit = 3`, in dark grey) sit near the bottom of the chart regardless of how warm the air is—including October 29, 2012, during Hurricane Sandy, where rentals collapsed to just 22 rides despite a moderate autumn temperature around 18 degrees Celsius.
+1. Clear and partly cloudy days (`weathersit = 1`, in blue) sit along the upper edge of the cloud, including our all-time peak on September 15, 2012, with 8,714 rentals at a mild, comfortable temperature.
+2. Mist and overcast days (`weathersit = 2`, in orange) shift noticeably lower across almost every temperature band.
+3. Light snow and rain days (`weathersit = 3`, in dark grey) sit near the bottom of the chart regardless of how warm the air is—including October 29, 2012, during Hurricane Sandy, where rentals collapsed to just 22 rides at around 9 degrees Celsius.
 
-    This brings together everything we found in Question 3. First, year-over-year growth between 2011 and 2012 accounts for the wide vertical band of blue points at similar temperatures—2012 sits higher than 2011 across the entire temperature range. Second, day type and rider mix explain why warm weekends and holidays spike higher than weekdays. Third, downward shocks are asymmetric: bad weather causes sudden, steep drops below the trendline, while upward peaks are bounded by system capacity and daylight.
+    This brings together everything we found in Question 3. First, year-over-year growth between 2011 and 2012 accounts for the wide vertical band of blue points at similar temperatures—2012 sits higher than 2011 across the entire temperature range. Second, day type and rider mix explain why warm weekends and holidays spike higher than weekdays. Third, downward shocks are asymmetric: bad weather causes sudden, steep drops, while upward peaks are bounded by system capacity and daylight.
     """)
 
 
