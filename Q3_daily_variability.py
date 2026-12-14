@@ -305,7 +305,7 @@ def _(day_df, group_dropdown, mo, plt):
     ])
 
 
-@app.cell(hide_code=True)
+@app.cell(disabled=True, hide_code=True)
 def _(day_df, mo, np, plt):
     _work = day_df[day_df["workingday"] == 1]
     _nonwork = day_df[day_df["workingday"] == 0]
@@ -411,8 +411,8 @@ def _(mo):
     """)
 
 
-@app.cell(hide_code=True)
-def _(day_df, mo, np, plt):
+@app.cell
+def _(day_df, mo, plt):
     _r_temp = day_df["cnt"].corr(day_df["temp"])
     _r_atemp = day_df["cnt"].corr(day_df["atemp"])
     _r_hum = day_df["cnt"].corr(day_df["hum"])
@@ -429,15 +429,6 @@ def _(day_df, mo, np, plt):
     }
 
     _fig, _ax = plt.subplots(figsize=(12, 5.5))
-
-    _slope, _intercept = np.polyfit(_temp_c, _cnt, 1)
-    _x_line = np.linspace(_temp_c.min(), _temp_c.max(), 200)
-    _y_line = _slope * _x_line + _intercept
-    _ax.plot(
-        _x_line, _y_line,
-        color="#1f2937", linestyle="--", linewidth=1.8, alpha=0.75, zorder=2,
-        label=f"Linear Trend (r = {_r_temp:.2f})",
-    )
 
     for _w in [1, 2, 3]:
         _mask = day_df["weathersit"] == _w
@@ -500,7 +491,7 @@ def _(day_df, mo, np, plt):
             f"**Temperature (`temp`)** is the strongest linear driver ($r = {_r_temp:.2f}$; "
             f"`atemp` $r = {_r_atemp:.2f}$), while **windspeed** ($r = {_r_wind:.2f}$) and "
             f"**humidity** ($r = {_r_hum:.2f}$) show weak linear links. Severe weather (`weathersit = 3`) "
-            f"breaks the trend downward—handing off directly to **Question 4**."
+            f"pulls demand sharply downward—handing off directly to **Question 4**."
         ),
         mo.center(_fig),
     ])
