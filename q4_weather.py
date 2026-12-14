@@ -1,7 +1,7 @@
 import marimo
 
 __generated_with = "0.25.2"
-app = marimo.App(width="medium")
+app = marimo.App(width="medium", layout_file="layouts/q4_weather.slides.json")
 
 
 @app.cell
@@ -664,24 +664,22 @@ def _(
 
 
 @app.cell(hide_code=True)
-def _(checks, day, largest_drops, matched_gap, mo, raw_weather_stats):
+def _(day, mo, rain_means, raw_weather_stats, year):
     _s = raw_weather_stats
-    _r = checks["Pearson r"]
-    _gap = 100 * matched_gap.loc["10+"]
+    # median rentals per daily weather label (1 clear, 2 mist, 3 light rain/snow), as in the slide 4 boxes
+    _med = day.groupby([year, "weathersit"])["cnt"].median()
     mo.md(f"""
     ## **Answer: how is bike-sharing activity associated with weather?**
 
     | Weather | What we see (2011 / 2012) |
     |:---|:---|
-    | **Temperature** | Strongest signal: r {_s.loc[('temp', 2011), 'Pearson r']:.2f} / {_s.loc[('temp', 2012), 'Pearson r']:.2f}, ρ {_s.loc[('temp', 2011), 'Spearman rho']:.2f} / {_s.loc[('temp', 2012), 'Spearman rho']:.2f}. Rentals rise up to 20–25 °C and fall on the hottest dry days. Felt temperature shows a similar pattern (r = {day['temp'].corr(day['atemp']):.2f} with measured temperature). |
-    | **Rain** (hours from hour.csv) | Days with 10+ wet hours averaged {_gap.loc[2011]:.0f}% / {_gap.loc[2012]:.0f}% fewer rentals than dry days in the same year and 5 °C band. Against nearby matching weekdays, r {_r[('rainy hours (all days)', 2011)]:.2f} / {_r[('rainy hours (all days)', 2012)]:.2f}. |
+    | **Temperature** | Strongest signal. Rentals rise up to 20–25 °C and fall on the hottest dry days. Felt temperature shows a similar pattern. |
+    | **Rain** (hours from hour.csv) | Dry days averaged {rain_means.loc['0 (dry)', 2011]:,.0f} / {rain_means.loc['0 (dry)', 2012]:,.0f} rentals, days with 10+ wet hours {rain_means.loc['10+', 2011]:,.0f} / {rain_means.loc['10+', 2012]:,.0f}: about half. r {_s.loc[('rain_hours', 2011), 'Pearson r']:.2f} / {_s.loc[('rain_hours', 2012), 'Pearson r']:.2f}. |
     | **Humidity** | Daily humidity had little correlation with rentals in either year (r {_s.loc[('hum', 2011), 'Pearson r']:.2f} / {_s.loc[('hum', 2012), 'Pearson r']:.2f}). |
     | **Wind** | Weak (r {_s.loc[('windspeed', 2011), 'Pearson r']:.2f} / {_s.loc[('windspeed', 2012), 'Pearson r']:.2f}): a secondary signal. |
-    | **Weather label** | Rain/snow days are much quieter, but the label misses most wet hours; without rain, misty days are about as busy as clear days. |
+    | **Weather label** | Clear downward trend from clear to misty to rain/snow days. Median rentals: {_med[(2011, 1)]:,.0f} / {_med[(2012, 1)]:,.0f} → {_med[(2011, 2)]:,.0f} / {_med[(2012, 2)]:,.0f} → {_med[(2011, 3)]:,.0f} / {_med[(2012, 3)]:,.0f}. |
 
     These are associations, not proven causes: the data have no rainfall amount, bike availability or trip purpose.
-
-    **Q1** · Does the July dip match the hottest days? **Q2** · Compared with dry days, the percentage drop on days with 6+ wet hours was larger for casual than for registered rentals. **Q3** · {(largest_drops['rain_hours'] >= 6).sum()} of the 20 sharpest local drops had 6+ wet hours.
     """)
     return
 
