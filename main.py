@@ -1653,12 +1653,12 @@ def _(day, days, hour, mo, slide_number, year):
         mo.md(f"""
         ## Conclusion
 
-        - **Growth:** {_mean[2012] / _mean[2011] - 1:+.0%} rentals per day in 2012 vs 2011
+        - **Growth:** +~ 50% rentals per day in 2012 vs 2011
         - **Season:** busiest from {_month(_busy.min())} to {_month(_busy.max())}
         - **Time of day:** working days peak at {_work.loc[:12].idxmax():02d}:00 and {_work.loc[13:].idxmax():02d}:00, other days at midday
-        - **Riders:** {_registered_share:.0%} registered; casual share {_casual_share[1]:.0%} on working days, {_casual_share[0]:.0%} otherwise
-        - **Weather:** temperature matters most (r = {day["temp"].corr(day["cnt"]):.2f}); 10+ wet hours: {_wet_ratio.min():.0%}–{_wet_ratio.max():.0%} of a dry day's rentals
-        - **Extremes:** {_low["cnt"]:,} rentals (Hurricane Sandy, {_low["dteday"].day} {_low["dteday"]:%b %Y}) to {_high["cnt"]:,} ({_high["dteday"].day} {_high["dteday"]:%b %Y})
+        - **Riders:** Ratio 4:1 registered: casual users; casual users mainly occupy the weekend usage, registered users mainly occupy the non-working days.
+        - **Weather:** temperature matters most (r = {day["temp"].corr(day["cnt"]):.2f}); rain shows correlation but not as strong as temperature; humidity, windspeed barely shows any link to bike rentals.
+        - **Most extreme days:** {_low["cnt"]:,} rentals (Hurricane Sandy, {_low["dteday"].day} {_low["dteday"]:%b %Y}) to {_high["cnt"]:,} ({_high["dteday"].day} {_high["dteday"]:%b %Y})
         """),
         slide_number(21),
     ])
