@@ -760,6 +760,22 @@ def _(day, fit_slide, group_dropdown, mo, plt):
 
 
 @app.cell
+def _(mo):
+    mo.md(r"""
+    ###Temperature Correlation & Handoff to Minh
+    > First is the **Pearson correlation coefficient**, which coes out to $r = 0.63$. In plain terms, it is the covariance between `temp_c` and `cnt` divided by the product of their standard deviations:
+
+    $$r = \frac{\operatorname{cov}(\text{temp\_c}, \text{cnt})}{\operatorname{sd}(\text{temp\_c})\,\operatorname{sd}(\text{cnt})}$$
+
+    > Second, because the scatter plot starts to flatten slightly above 30 °C—where extreme heat stops adding extra demand—we also computed the **Spearman rank correlation**, which comes out to $\rho = 0.62$. It applies the exact same formula to the **ranks** of `temp_c` and `cnt`:
+
+    $$\rho = \frac{\operatorname{cov}(\operatorname{rank}(\text{temp\_c}), \operatorname{rank}(\text{cnt}))}{\operatorname{sd}(\operatorname{rank}(\text{temp\_c}))\,\operatorname{sd}(\operatorname{rank}(\text{cnt}))}$$
+
+    > Seeing $r = 0.63$ and $\rho = 0.62$ sit nearly identically confirms that the temperature trend is strong and consistent. Notice, though, that wide vertical spread still remains at the same temperature—so I will now hand over to **Minh**, who will take this further and explain the other weather conditions.
+    """)
+
+
+@app.cell
 def _(fit_slide, monthly_cnt_mean, plt):
 
     _fig_mnth, _ax_mnth = plt.subplots(figsize=(18, 9))

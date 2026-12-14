@@ -359,7 +359,7 @@ def _(mo):
 
     > Rank correlation checks whether higher `temp_c` generally pairs with higher `cnt`—even if the curve bends slightly—without letting extreme days distort the number.
 
-    > Seeing $r = 0.63$ and $\rho = 0.62$ sit nearly identically confirms that the temperature trend is strong and consistent. Notice, though, that wide vertical spread still remains at the same temperature—so I will now hand over to **Minh**, who will take this further and explain the other driving conditions.
+    > Seeing $r = 0.63$ and $\rho = 0.62$ sit nearly identically confirms that the temperature trend is strong and consistent. Notice, though, that wide vertical spread still remains at the same temperature—so I will now hand over to **Ming**, who will take this further and explain the other driving conditions.
     """)
 
 

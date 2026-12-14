@@ -14,12 +14,13 @@
       {},
       {},
       {
-        "speakerNotes": "Quiet anomalies:\n\n-Oct 29, 2012 (22):  (Hurricane Sandy).\n\n-Apr 22, 2012 (1,027): Sharp spring drop coinciding with wet weather.\n\n-Jan 27, 2011 (431): 2011  snowstorm/freeze.\n\nBusy anomalies:\n\n-Sep 15, 2012 (8,714): All-time high.\n\n-Mar 23, 2012 (8,362): Spring surge (Cherry Blossom season).\n\n-Jul 4, 2011 (6,043): 2011 holiday peak driven by casual riders."
+        "speakerNotes": "Quiet anomalies:\n\n-Oct 29, 2012 (22):  (Hurricane Sandy).\n\n-Apr 22, 2012 (1,027): Sharp spring drop coinciding with wet weather.  which Minh would explain in detail in his part \n\n-Jan 27, 2011 (431): 2011  snowstorm/freeze.\n\nBusy anomalies:\n\n-Sep 15, 2012 (8,714): All-time high.\n\n-Mar 23, 2012 (8,362): Spring surge (Cherry Blossom season).\n\n-Jul 4, 2011 (6,043): 2011 holiday peak driven by casual riders."
       },
       {},
       {
         "speakerNotes": "-Anatomy: Box = IQR (middle 50%), line = median, orange diamond = mean, dots = outliers \n-Seasons: Summer highest; Winter lowest with wider relative swings.\n-Month toggle: Shows month-by-month ramp-up and true in-month outliers.\n-.Asymmetry: Mean below median reflects sharp downward weather drops vs. upper caps from fleet/daylight"
       },
+      {},
       {},
       {},
       {},
