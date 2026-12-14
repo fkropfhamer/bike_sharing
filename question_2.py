@@ -284,6 +284,8 @@ def _(casual_color, plt, registered_color, weekday_data):
     _ax.set_title('Mean weekday usage by user group')
 
     plt.show()
+
+    # order 12
     return
 
 
@@ -323,6 +325,8 @@ def _(hour_data, plt):
     ax_hr.grid(color='gray', linestyle='--', linewidth=0.5)
     plt.legend()
     plt.show()
+
+    # order 17
     return
 
 
@@ -474,6 +478,8 @@ def _(casual_color, data_day, pd, plt, registered_color, year_data):
     _ax.legend()
     plt.tight_layout()
     plt.show()
+
+    # order 11
     return
 
 
@@ -770,6 +776,8 @@ def _(
 
 
     _()
+
+    # order 15
     return
 
 
@@ -941,6 +949,8 @@ def _(
 
 
     _()
+
+    # order 16
     return
 
 

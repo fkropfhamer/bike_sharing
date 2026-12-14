@@ -8,11 +8,8 @@
 
 import marimo
 
-__generated_with = "0.26.1"
-app = marimo.App(
-    width="medium",
-    layout_file="layouts/Q3_daily_variability.slides.json",
-)
+__generated_with = "0.25.2"
+app = marimo.App(width="medium")
 
 
 @app.cell
@@ -40,6 +37,7 @@ def _(mo):
 
     Evaluating daily demand consistency and extreme days across **731 records** (`day.csv`, 2011–2012) via seasonal calendars, conditional distributions, rider regimes, and temperature correlation.
     """)
+    return
 
 
 @app.cell(hide_code=True)
@@ -84,6 +82,7 @@ def _(day_df, mo, pd):
         ),
         mo.ui.table(_seasonal_stats, selection=None),
     ])
+    return
 
 
 @app.cell(hide_code=True)
@@ -194,6 +193,9 @@ def _(Patch, Rectangle, day_df, mo, plt, year_selector):
         mo.center(_fig),
     ])
 
+    # order 2
+    return
+
 
 @app.cell(hide_code=True)
 def _(mo):
@@ -211,6 +213,7 @@ def _(mo):
       - **Sep 15, 2012 (8,714 rentals):** All-time high on a clear, mild Saturday (`weathersit = 1`) at peak 2012 system adoption.
       - **Mar 23, 2012 (8,362 rentals):** Largest positive spike relative to its season (+2,321 above the 3-week median), aligning with warm spring weather and D.C.'s **National Cherry Blossom Festival**.
     """)
+    return
 
 
 @app.cell(hide_code=True)
@@ -304,6 +307,9 @@ def _(day_df, group_dropdown, mo, plt):
         mo.center(_fig),
     ])
 
+    # order 3
+    return
+
 
 @app.cell(disabled=True, hide_code=True)
 def _(day_df, mo, np, plt):
@@ -396,6 +402,7 @@ def _(day_df, mo, np, plt):
         ),
         mo.center(_fig),
     ])
+    return
 
 
 @app.cell(hide_code=True)
@@ -409,6 +416,7 @@ def _(mo):
 
     Notice how the shapes of the density curves on the right reflect that shift too—working days cluster around steady commuter levels, whereas weekends and holidays spread out more broadly. Because leisure riders respond much more strongly to pleasant weather and city events than daily commuters do, this shift directly explains why warm holidays and Saturdays like July 4th and September 15th produce our sharpest upward spikes.
     """)
+    return
 
 
 @app.cell(hide_code=True)
@@ -498,6 +506,7 @@ def _(day_df, mo, plt):
         ),
         mo.center(_fig),
     ])
+    return
 
 
 @app.cell(hide_code=True)
@@ -513,6 +522,7 @@ def _(mo):
 
         Together, **year-over-year growth (2011 to 2012)**, **day type and rider mix**, and **asymmetric downward weather shocks** explain why wide vertical spread remains at similar temperatures.
     """)
+    return
 
 
 @app.cell(hide_code=True)
@@ -532,6 +542,7 @@ def _(mo):
 
         This brings together everything we found in Question 3. First, year-over-year growth between 2011 and 2012 accounts for the wide vertical band of blue points at similar temperatures—2012 sits higher than 2011 across the entire temperature range. Second, day type and rider mix explain why warm weekends and holidays spike higher than weekdays. Third, downward shocks are asymmetric: bad weather causes sudden, steep drops, while upward peaks are bounded by system capacity and daylight.
     """)
+    return
 
 
 @app.cell(hide_code=True)
@@ -541,6 +552,7 @@ def _(mo):
 
     We have mapped *how much* daily rentals vary and *which* days stand out as unusually quiet or busy—showing that temperature tracks closely with overall volume while extreme weather and special days create sharp departures. Next, **Ming** will take us deeper into **Question 4** to unpack how specific weather conditions shape rental demand.
     """)
+    return
 
 
 if __name__ == "__main__":

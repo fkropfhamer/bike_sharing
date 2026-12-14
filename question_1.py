@@ -1,7 +1,7 @@
 import marimo
 
-__generated_with = "0.26.1"
-app = marimo.App(width="medium", layout_file="layouts/question_1.slides.json")
+__generated_with = "0.25.2"
+app = marimo.App(width="medium")
 
 
 @app.cell
@@ -18,6 +18,7 @@ def _(mo):
     #**How does bike-sharing activity vary across weekdays, months, years and throughout the day?**
     ---
     """)
+    return
 
 
 @app.cell
@@ -68,6 +69,7 @@ def _(mo):
     ##*Comment*:
     Hour data points with zero rental count was not registered.
     """)
+    return
 
 
 @app.cell(hide_code=True)
@@ -75,6 +77,7 @@ def _(mo):
     mo.md(r"""
     ## **Rental counts in years**
     """)
+    return
 
 
 @app.cell
@@ -224,6 +227,9 @@ def _(data_day, mo, plt):
 
     mo.center(fig_yr)
 
+    # order 1
+    return
+
 
 @app.cell(hide_code=True)
 def _(mo):
@@ -231,6 +237,7 @@ def _(mo):
     ##*Comment*:
     The mean daily rent amounts in 2012 clearly exceed that of year 2011. This indicates that Bike-Sharing was gaining more popularity. The system was first established in September 2010. 2011 was the first operational year. The number of stations in 2012 nearly doubled that of 2011. (SOURCE)
     """)
+    return
 
 
 @app.cell(hide_code=True)
@@ -274,6 +281,7 @@ def _():
 
     mo.center(fig_weekday_2011)
     """
+    return
 
 
 @app.cell(hide_code=True)
@@ -313,6 +321,7 @@ def _():
 
     mo.center(fig_weekday_2012)
     """
+    return
 
 
 @app.cell(hide_code=True)
@@ -320,6 +329,7 @@ def _(mo):
     mo.md(r"""
     ## **Rental counts in months**
     """)
+    return
 
 
 @app.cell
@@ -448,6 +458,8 @@ def _(mnth_data_2011, mnth_data_2012, mo, plt):
     )
 
     mo.center(fig_mnth)
+
+    # order 4
     return (month_name,)
 
 
@@ -464,6 +476,7 @@ def _():
     ax_mnth_2012.grid(color='gray', linestyle='--', linewidth=0.5)
     plt.show()
     """
+    return
 
 
 @app.cell(hide_code=True)
@@ -471,6 +484,7 @@ def _(mo):
     mo.md(r"""
     ### ***Highlight months with high mean daily rental counts (over 5000)***
     """)
+    return
 
 
 @app.cell
@@ -652,6 +666,7 @@ def _(mnth_data, mo, month_name, plt):
     )
 
     mo.center(fig_mnth_2)
+    return
 
 
 @app.cell(hide_code=True)
@@ -659,6 +674,7 @@ def _(mo):
     mo.md(r"""
     ## **Rental counts in weekdays**
     """)
+    return
 
 
 @app.cell
@@ -845,6 +861,9 @@ def _(data_day, mo, plt):
 
     mo.center(fig_weekday)
 
+    # order 10
+    return
+
 
 @app.cell(hide_code=True)
 def _(mo):
@@ -852,6 +871,7 @@ def _(mo):
     ##*Comment*:
     The mean daily rent amounts in two years 2011 and 2012 do not showcase big variation among the weekdays. The hidden patterns might pop up when we separate into registered and casual groups.
     """)
+    return
 
 
 @app.cell(hide_code=True)
@@ -859,6 +879,7 @@ def _(mo):
     mo.md(r"""
     ## **Rental counts throughout the day**
     """)
+    return
 
 
 @app.cell
@@ -1072,12 +1093,16 @@ def _(data_hr, mo, plt):
 
     mo.center(fig_hr)
 
+    # order 14
+    return
+
 
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
     ### ***Rotate the bar plot, sort by rental counts, highlight the daily hours with highest rental counts (over 300), hide redundant axes, and label the bars***
     """)
+    return
 
 
 @app.cell
@@ -1113,6 +1138,7 @@ def _(hr_data, mo, plt):
 
     plt.title("Mean hourly rental counts", fontsize = 22, pad = 15)
     mo.center(fig_hr_2)
+    return
 
 
 @app.cell(hide_code=True)
@@ -1121,6 +1147,7 @@ def _(mo):
     ##*Comment*:
     The mean hourly rent amounts in the two years 2011 and 2012 for hourly periods between 8 AM and 9 AM and between 4 PM and 8 PM exceed 300. A possible explanation is that these are common commute hours, which entail bigger numbers of rented bikes.
     """)
+    return
 
 
 @app.cell
@@ -1281,6 +1308,9 @@ def _(FancyBboxPatch, Line2D, Normalize, ScalarMappable, data_hr, mo, np, plt):
     )
 
     mo.center(fig)
+
+    # order 13
+    return
 
 
 @app.cell

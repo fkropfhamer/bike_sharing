@@ -1,7 +1,7 @@
 import marimo
 
 __generated_with = "0.25.2"
-app = marimo.App(width="medium", layout_file="layouts/q4_weather.slides.json")
+app = marimo.App(width="medium")
 
 
 @app.cell
@@ -254,6 +254,8 @@ def _(YEAR_COLORS, day, mark_fridays, mo, pd, plt, year):
         mo.center(_fig).style({"max-width": "min(100%, calc((100vh - 180px) * 2))", "margin": "0 auto"}),
         mo.md(f"Measured and felt temperature show similar rental patterns. Their correlation is r = {day['temp'].corr(day['atemp']):.2f}."),
     ])
+
+    # order 5
     return
 
 
@@ -358,6 +360,8 @@ def _(YEAR_COLORS, day, mark_fridays, mo, plt, raw_weather_stats, year):
         mo.center(_fig).style({"max-width": "min(100%, calc((100vh - 180px) * 4 / 3))", "margin": "0 auto"}),
         mo.md("Humidity alone does not separate busy from quiet days; humid days are often rainy days."),
     ])
+
+    # order 6
     return
 
 
@@ -405,6 +409,8 @@ def _(YEAR_COLORS, day, mark_fridays, mo, plt, raw_weather_stats, year):
         mo.center(_fig).style({"max-width": "min(100%, calc((100vh - 180px) * 4 / 3))", "margin": "0 auto"}),
         mo.md("Weak negative association in both years: wind is at most a secondary signal."),
     ])
+
+    # order 7
     return
 
 
@@ -469,6 +475,8 @@ def _(day, days, hour, mark_fridays, mo, plt, year):
     _fig.tight_layout()
     plt.close(_fig)
     mo.center(_fig).style({"max-width": "min(100%, calc((100vh - 180px) * 4 / 3))", "margin": "0 auto"})
+
+    # order 8
     return
 
 
@@ -609,6 +617,8 @@ def _(YEAR_COLORS, days, hour, mark_fridays, mo, pd, plt):
     _fig.tight_layout()
     plt.close(_fig)
     mo.center(_fig).style({"max-width": "min(100%, calc((100vh - 190px) * 2))", "margin": "0 auto"})
+
+    # order 9
     return (
         april_after,
         april_before,
