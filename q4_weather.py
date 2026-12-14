@@ -210,7 +210,7 @@ def _(day, mo, year):
     ### **Observations to keep in mind**
 
     - Average daily rentals are {_mean[2012] / _mean[2011] - 1:.0%} higher in 2012, so comparisons distinguish years.
-    - Humidity is recorded as zero on 10 March 2011. Felt temperature on 17 August 2012 differs sharply from measured temperature. These observations are retained in raw EDA and flagged for checking.
+    - Humidity is recorded as zero on 10 March 2011. On 17 August 2012, all 24 hourly felt temperatures are 0 °C while measured temperature is 21–32 °C. Both readings stay in the data and in the raw tables above. Only the felt-temperature plot on slide 1 leaves out the 17 August reading, which is most likely a recording error.
     - The 22 rentals on 29 October 2012 cover only one recorded hour. A quiet total can reflect incomplete operation/coverage as well as changes in demand.
     - Daily weather code 3 has 15 days in 2011 and only 6 in 2012; code 4 appears only in three hourly rows. Small groups need visible sample sizes.
     """)
@@ -218,29 +218,33 @@ def _(day, mo, year):
 
 
 @app.cell
-def _(YEAR_COLORS, day, mark_fridays, mo, plt, raw_weather_stats, year):
+def _(YEAR_COLORS, day, mark_fridays, mo, pd, plt, year):
+    # 17 Aug 2012: all 24 hourly felt temperatures are 0 °C while the measured temperature is 21–32 °C,
+    # most likely a recording error. Only this felt-temperature plot leaves that reading out (NaN).
+    # .mask() returns a copy, so day.csv and the raw tables above still contain it.
+    _felt = (-16 + 66 * day["atemp"]).mask(day["dteday"] == "2012-08-17")
     _temps = {"temp": ("Measured temperature", -8 + 47 * day["temp"]),
-              "atemp": ("Felt temperature", -16 + 66 * day["atemp"])}
+              "atemp": ("Felt temperature", _felt)}
     _fig, _axes = plt.subplots(1, 2, figsize=(18, 9), sharex=True, sharey=True)
     for _ax, (_variable, (_name, _values)) in zip(_axes, _temps.items()):
+        _stats = []
         for _y, _color in YEAR_COLORS.items():
-            _ax.scatter(_values[year == _y], day.loc[year == _y, "cnt"], s=30,
+            # the plotted days of one year (dropna removes the left-out reading)
+            _pairs = pd.DataFrame({"x": _values, "cnt": day["cnt"]})[year == _y].dropna()
+            _ax.scatter(_pairs["x"], _pairs["cnt"], s=30,
                         color=_color, alpha=0.6, linewidths=0, label=str(_y))
+            # same formulas as the raw table: Pearson r, and Spearman ρ = Pearson r of the ranks
+            _r = _pairs["x"].corr(_pairs["cnt"])
+            _rho = _pairs["x"].rank().corr(_pairs["cnt"].rank())
+            _stats.append(f"{_y}: r {_r:.2f}; ρ {_rho:.2f}")
         # Label the two days once on the left. Keep their symbols on the felt-temperature plot.
         _offsets = [(25, -69), (-67, 19)] if _variable == "temp" else None
         mark_fridays(_ax, _values, _offsets, fmt=" · {x:.1f}°C\n{:,.0f} rentals")
-        _stats = raw_weather_stats.loc[_variable]
-        _ax.text(0.98, 0.04, "\n".join(f"{_y}: r {_stats.loc[_y, 'Pearson r']:.2f}; ρ {_stats.loc[_y, 'Spearman rho']:.2f}" for _y in YEAR_COLORS),
+        _ax.text(0.98, 0.04, "\n".join(_stats),
                  transform=_ax.transAxes, ha="right", fontsize=17,
                  bbox={"boxstyle": "round,pad=0.35", "facecolor": "white", "edgecolor": "#cccccc", "alpha": 0.9})
         _ax.set_title(_name, fontsize=20)
         _ax.set_xlabel("°C")
-    _flag = day["dteday"] == "2012-08-17"
-    _axes[1].annotate("17 Aug 2012\nflagged felt-temperature reading",
-                      xy=((-16 + 66 * day.loc[_flag, "atemp"]).iloc[0], day.loc[_flag, "cnt"].iloc[0]),
-                      xytext=(0.04, 0.94), textcoords="axes fraction", fontsize=17, va="top",
-                      arrowprops={"arrowstyle": "->", "color": "#555555"},
-                      bbox={"boxstyle": "round,pad=0.3", "fc": "white", "ec": "#cccccc", "alpha": 0.9})
     _axes[0].set_ylabel("Rentals per day")
     _axes[0].legend(loc="upper left", markerscale=2)
     _fig.suptitle("Warmer days tend to be busier, but the relationship bends")
@@ -294,7 +298,7 @@ def _(day, mo, raw_weather_stats, year):
     I found two Fridays there, both in June twenty twelve. One had about **four thousand rentals**, the other nearly **eight thousand**. What else was different?
 
 
-    **If asked** · Spearman’s ρ was {_t.loc[2011, 'Spearman rho']:.2f} in 2011 and {_t.loc[2012, 'Spearman rho']:.2f} in 2012. Daily rentals grew by {_mean[2012] / _mean[2011] - 1:.0%}. Within summer alone, Pearson’s r was {_summer[2011]:.2f} and {_summer[2012]:.2f}. The flagged felt-temperature reading on 17 August 2012 stays in the data.
+    **If asked** · Spearman’s ρ was {_t.loc[2011, 'Spearman rho']:.2f} in 2011 and {_t.loc[2012, 'Spearman rho']:.2f} in 2012. Daily rentals grew by {_mean[2012] / _mean[2011] - 1:.0%}. Within summer alone, Pearson’s r was {_summer[2011]:.2f} and {_summer[2012]:.2f}. The felt-temperature plot leaves out 17 August 2012: all 24 hourly felt values are 0 °C on a 21–32 °C day. The data file is unchanged.
 
     #### Slide 1 · Q&A only
 
@@ -464,11 +468,7 @@ def _(day, days, hour, mark_fridays, mo, plt, year):
             xlabel="Weather category")
     _fig.tight_layout()
     plt.close(_fig)
-    _wet_days = int(((hour["weathersit"] >= 3).groupby(hour["dteday"]).sum() > 0).sum())
-    mo.vstack([
-        mo.center(_fig).style({"max-width": "min(100%, calc((100vh - 180px) * 4 / 3))", "margin": "0 auto"}),
-        mo.md(f"Only {(day['weathersit'] == 3).sum()} days carry the rain/snow label, but hour.csv records rain or snow on {_wet_days} days, mostly inside 'clear' or 'misty' days."),
-    ])
+    mo.center(_fig).style({"max-width": "min(100%, calc((100vh - 180px) * 4 / 3))", "margin": "0 auto"})
     return
 
 
@@ -489,7 +489,7 @@ def _(day, days, hour, mist_check, mo, year):
 
     Compare the other two orange boxes for twenty twelve. Median rentals went from about **six thousand four hundred** on clear days to **sixteen hundred** on days labelled rain or snow.
 
-    *[Chỉ dòng dưới hình. Khi nhắc hai thứ Sáu, chỉ tam giác 0 giờ rồi ô vuông 11 giờ.]*
+    *[Câu 21 / 300 ngày chỉ nói, không có trên hình. Khi nhắc hai thứ Sáu, chỉ tam giác 0 giờ rồi ô vuông 11 giờ.]*
 
     Only **twenty-one days** across both years had that label. But when I checked hour by hour, **three hundred days** had some rain or snow.
 
@@ -608,11 +608,7 @@ def _(YEAR_COLORS, days, hour, mark_fridays, mo, pd, plt):
     _ax.legend(loc="upper right", frameon=False)
     _fig.tight_layout()
     plt.close(_fig)
-    _gap = matched_gap.loc["10+"]
-    mo.vstack([
-        mo.center(_fig).style({"max-width": "min(100%, calc((100vh - 190px) * 2))", "margin": "0 auto"}),
-        mo.md(f"Compared with dry days in the same 5°C band, days with 10+ wet hours averaged **{_gap[2011]:.0%} fewer rentals in 2011** and **{_gap[2012]:.0%} fewer in 2012**."),
-    ])
+    mo.center(_fig).style({"max-width": "min(100%, calc((100vh - 190px) * 2))", "margin": "0 auto"})
     return (
         april_after,
         april_before,
@@ -654,7 +650,7 @@ def _(
 
     Follow the orange line from dry days to **ten or more wet hours**. Average rentals fall from six thousand to just over three thousand. That’s roughly half in both years.
 
-    *[Chỉ dòng dưới biểu đồ. Đây là phép so sánh riêng trong cùng năm và cùng dải nhiệt độ.]*
+    *[Số 49% / 45% chỉ nói, không có trên hình. Đây là phép so sánh riêng trong cùng năm và cùng dải nhiệt độ.]*
 
     Could those wet days simply have been colder? Compared with dry days in the same year and five-degree range, rentals were still **forty-nine percent lower** in twenty eleven and **forty-five percent lower** in twenty twelve.
 
