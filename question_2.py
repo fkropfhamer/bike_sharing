@@ -1,7 +1,7 @@
 import marimo
 
 __generated_with = "0.25.2"
-app = marimo.App(width="medium", layout_file="layouts/question_2.slides.json")
+app = marimo.App(width="medium")
 
 
 @app.cell
@@ -11,8 +11,22 @@ def _():
     import pandas as pd
     import numpy as np
     import calendar
+    from matplotlib.colors import Normalize
+    from matplotlib.patches import FancyBboxPatch, Rectangle
+    from matplotlib.cm import ScalarMappable
+    from matplotlib.lines import Line2D
 
-    return calendar, mo, pd, plt
+    return (
+        FancyBboxPatch,
+        Line2D,
+        Normalize,
+        ScalarMappable,
+        calendar,
+        mo,
+        np,
+        pd,
+        plt,
+    )
 
 
 @app.cell
@@ -177,6 +191,59 @@ def _(calendar, casual_color, data_day, plt, registered_color):
     _ax.margins(y=0.15)              # headroom so the rotated labels fit
     _ax.set_ylabel("Mean daily rentals")
     _ax.set_title("Mean monthly usage by user group")
+    _ax.legend(loc="upper left")
+    plt.show()
+    return
+
+
+@app.cell
+def _(calendar, casual_color, data_day, plt, registered_color):
+    _year_data = (
+        data_day
+        .groupby(["yr", "mnth"])[["casual", "registered"]]
+        .agg(["mean", "median", "count", "sum"])
+        .reset_index()
+    )
+
+    _month_user_means = {
+        "registered": _year_data[("registered", "sum")],
+        "casual": _year_data[("casual", "sum")],
+    }
+    _line_colors = {"registered": registered_color, "casual": casual_color}
+
+    # One x position per (year, month) row: 0 … 23
+    _x = list(range(len(_year_data)))
+    _tick_labels = [calendar.month_abbr[m] for m in _year_data["mnth"]]
+
+    _fig, _ax = plt.subplots(figsize=(14, 5), layout="constrained")
+
+    for _name, _values in _month_user_means.items():
+        _ax.plot(_x, _values, marker="o", markersize=4, lw=2,
+                 color=_line_colors[_name], label=_name, linestyle = "--")
+        # Value labels above each point: rounded, small
+        for _xi, _v in zip(_x, _values):
+            _ax.annotate(f"{_v:,.0f}", (_xi, _v), textcoords="offset points",
+                         xytext=(0, 6), ha="center", fontsize=7,
+                         color=_line_colors[_name])
+
+    _ax.set_xticks(_x, _tick_labels)
+
+    # Year labels under the month ticks + divider between the years
+    _years = sorted(_year_data["yr"].unique())   # 0/1 in the bike-sharing data
+    _n_months = 12
+    for _i, _yr in enumerate(_years):
+        _center = _i * _n_months + (_n_months - 1) / 2
+        _ax.text(_center, -0.12, str(2011 + _yr),          # use str(_yr) if yr is already 2011/2012
+                 transform=_ax.get_xaxis_transform(),
+                 ha="center", va="top", fontsize=11, fontweight="bold")
+        if _i > 0:
+            _ax.axvline(_i * _n_months - 0.5, color="grey", lw=0.8, ls="--")
+
+    _ax.set_ylim(bottom=0)
+    _ax.margins(x=0.01, y=0.1)       # headroom for the value labels
+    _ax.grid(axis="y", alpha=0.3)
+    _ax.set_ylabel("Total daily rentals")
+    _ax.set_title("Total monthly usage by user group")
     _ax.legend(loc="upper left")
     plt.show()
     return
@@ -532,6 +599,348 @@ def _(casual_color, data_day, plt, registered_color):
     _ax.set_xlabel("Temperature")
     _ax.set_title("Rentals vs. Temparture by group")
     plt.show()
+    return
+
+
+@app.cell
+def _(
+    FancyBboxPatch,
+    Line2D,
+    Normalize,
+    ScalarMappable,
+    data_hour,
+    mo,
+    np,
+    plt,
+):
+    def _():
+        # ── Configuration ────────────────────────────
+        weekday_order = [1, 2, 3, 4, 5, 6, 0]
+        days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+
+        # ── Prepare data ─────────────────────────────
+        heatmap_casual = (
+            data_hour.groupby(["weekday", "hr"])["casual"]
+            .mean()
+            .unstack()
+            .reindex(index=weekday_order, columns=range(24))
+        )
+
+        data = heatmap_casual.to_numpy()
+
+        # ── Figure ───────────────────────────────────
+        fig, ax = plt.subplots(figsize=(12, 6), dpi=150)
+
+        cmap = plt.matplotlib.colors.LinearSegmentedColormap.from_list(
+            "slate_ocean",
+            [
+                "#f1f5f9",
+                "#dce8f2",
+                "#bfd5e6",
+                "#8db5d1",
+                "#6096ba",
+                "#397aa5",
+                "#24587e",
+                "#16354f"
+            ]
+        )
+
+        #cmap = plt.colormaps["Blues"]
+        norm = Normalize(vmin=0, vmax=np.nanmax(data))
+
+        fig.subplots_adjust(
+            left=0.07, right=0.98,
+            top=0.78, bottom=0.22
+        )
+
+        # ── Rounded cells ────────────────────────────
+        for i in range(7):
+            for j in range(24):
+                value = data[i, j]
+                missing = np.isnan(value)
+
+                color = "#f1f5f9" if missing else cmap(norm(value))
+
+                ax.add_patch(FancyBboxPatch(
+                    (j + 0.05, i + 0.06),
+                    0.90, 0.88,
+                    boxstyle="round,pad=0,rounding_size=0.10",
+                    facecolor=color,
+                    linewidth=0
+                ))
+
+                luminance = (
+                    1 if missing else
+                    np.dot(color[:3], [0.2126, 0.7152, 0.0722])
+                )
+
+                ax.text(
+                    j + 0.5, i + 0.5,
+                    "—" if missing else f"{value:.0f}",
+                    ha="center",
+                    va="center",
+                    fontsize=9,
+                    color="white" if luminance < 0.48 else "#24343d"
+                )
+
+        # ── Highlighted periods ──────────────────────
+        zones = [
+            # (7,  0, 3, 5, "#D1495B", "-"),
+            # (16, 0, 5, 5, "#D1495B", "-"),
+            (10, 5, 10, 2, "#E09F3E", "-")
+        ]
+        for x, y, w, h, color, ls in zones:
+            ax.add_patch(FancyBboxPatch(
+                (x, y), w, h,
+                boxstyle="round,pad=0,rounding_size=0.12",
+                facecolor="none",
+                edgecolor=color,
+                linewidth=2,
+                linestyle=ls,
+                zorder=5,
+                clip_on=False
+            ))
+
+        # Weekday / weekend separator
+        ax.axhline(5, color="#94a3b8", lw=0.8, alpha=0.5)
+
+        # ── Axes ─────────────────────────────────────
+        ax.set_xlim(0, 24)
+        ax.set_ylim(7, 0)
+
+        ax.set_xticks(np.arange(24) + 0.5)
+        ax.set_xticklabels([f"{h:02d}" for h in range(24)])
+
+        ax.set_yticks(np.arange(7) + 0.5)
+        ax.set_yticklabels(days, fontsize=11)
+
+        ax.xaxis.tick_top()
+        ax.tick_params(length=0, pad=8)
+
+        for spine in ax.spines.values():
+            spine.set_visible(False)
+
+        # ── Title ────────────────────────────────────
+        fig.text(
+            0.07, 0.94,
+            "Weekly Bike-Sharing Demand of casual users",
+            fontsize=23, fontweight="bold"
+        )
+
+        fig.text(
+            0.07, 0.88,
+            "Average hourly rentals by day of week",
+            fontsize=11, color="#64748b"
+        )
+
+        # ── Colorbar ─────────────────────────────────
+        cax = fig.add_axes([0.72, 0.115, 0.25, 0.025])
+
+        cb = fig.colorbar(
+            ScalarMappable(norm=norm, cmap=cmap),
+            cax=cax,
+            orientation="horizontal"
+        )
+
+        cb.outline.set_visible(False)
+        cb.ax.tick_params(length=0, labelsize=9)
+        cb.set_label("Average rentals / hour", fontsize=9)
+
+        # ── Legend ───────────────────────────────────
+        legend = [
+            # Line2D([0], [0], color="#D1495B", lw=2,
+            #        label="Weekday commute hours"),
+            Line2D([0], [0], color="#E09F3E", lw=2,
+                   label="Weekend leisure hours")
+        ]
+
+        fig.legend(
+            handles=legend,
+            loc="lower left",
+            bbox_to_anchor=(0.065, 0.065),
+            frameon=False,
+            fontsize=10
+        )
+
+        plt.savefig(
+            "weekly_demand_heatmap.svg",
+            bbox_inches="tight"
+        )
+        return mo.center(fig)
+
+
+    _()
+    return
+
+
+@app.cell
+def _(
+    FancyBboxPatch,
+    Line2D,
+    Normalize,
+    ScalarMappable,
+    data_hour,
+    mo,
+    np,
+    plt,
+):
+    def _():
+        # ── Configuration ────────────────────────────
+        weekday_order = [1, 2, 3, 4, 5, 6, 0]
+        days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+
+        # ── Prepare data ─────────────────────────────
+        heatmap_registered = (
+            data_hour.groupby(["weekday", "hr"])["registered"]
+            .mean()
+            .unstack()
+            .reindex(index=weekday_order, columns=range(24))
+        )
+
+        data = heatmap_registered.to_numpy()
+
+        # ── Figure ───────────────────────────────────
+        fig, ax = plt.subplots(figsize=(12, 6), dpi=150)
+
+        cmap = plt.matplotlib.colors.LinearSegmentedColormap.from_list(
+            "slate_ocean",
+            [
+                "#f1f5f9",
+                "#dce8f2",
+                "#bfd5e6",
+                "#8db5d1",
+                "#6096ba",
+                "#397aa5",
+                "#24587e",
+                "#16354f"
+            ]
+        )
+
+        #cmap = plt.colormaps["Blues"]
+        norm = Normalize(vmin=0, vmax=np.nanmax(data))
+
+        fig.subplots_adjust(
+            left=0.07, right=0.98,
+            top=0.78, bottom=0.22
+        )
+
+        # ── Rounded cells ────────────────────────────
+        for i in range(7):
+            for j in range(24):
+                value = data[i, j]
+                missing = np.isnan(value)
+
+                color = "#f1f5f9" if missing else cmap(norm(value))
+
+                ax.add_patch(FancyBboxPatch(
+                    (j + 0.05, i + 0.06),
+                    0.90, 0.88,
+                    boxstyle="round,pad=0,rounding_size=0.10",
+                    facecolor=color,
+                    linewidth=0
+                ))
+
+                luminance = (
+                    1 if missing else
+                    np.dot(color[:3], [0.2126, 0.7152, 0.0722])
+                )
+
+                ax.text(
+                    j + 0.5, i + 0.5,
+                    "—" if missing else f"{value:.0f}",
+                    ha="center",
+                    va="center",
+                    fontsize=9,
+                    color="white" if luminance < 0.48 else "#24343d"
+                )
+
+        # ── Highlighted periods ──────────────────────
+        zones = [
+            (7,  0, 3, 5, "#D1495B", "-"),
+            (16, 0, 5, 5, "#D1495B", "-"),
+            # (10, 5, 10, 2, "#E09F3E", "-")
+        ]
+        for x, y, w, h, color, ls in zones:
+            ax.add_patch(FancyBboxPatch(
+                (x, y), w, h,
+                boxstyle="round,pad=0,rounding_size=0.12",
+                facecolor="none",
+                edgecolor=color,
+                linewidth=2,
+                linestyle=ls,
+                zorder=5,
+                clip_on=False
+            ))
+
+        # Weekday / weekend separator
+        ax.axhline(5, color="#94a3b8", lw=0.8, alpha=0.5)
+
+        # ── Axes ─────────────────────────────────────
+        ax.set_xlim(0, 24)
+        ax.set_ylim(7, 0)
+
+        ax.set_xticks(np.arange(24) + 0.5)
+        ax.set_xticklabels([f"{h:02d}" for h in range(24)])
+
+        ax.set_yticks(np.arange(7) + 0.5)
+        ax.set_yticklabels(days, fontsize=11)
+
+        ax.xaxis.tick_top()
+        ax.tick_params(length=0, pad=8)
+
+        for spine in ax.spines.values():
+            spine.set_visible(False)
+
+        # ── Title ────────────────────────────────────
+        fig.text(
+            0.07, 0.94,
+            "Weekly Bike-Sharing Demand of registered Users",
+            fontsize=23, fontweight="bold"
+        )
+
+        fig.text(
+            0.07, 0.88,
+            "Average hourly rentals by day of week",
+            fontsize=11, color="#64748b"
+        )
+
+        # ── Colorbar ─────────────────────────────────
+        cax = fig.add_axes([0.72, 0.115, 0.25, 0.025])
+
+        cb = fig.colorbar(
+            ScalarMappable(norm=norm, cmap=cmap),
+            cax=cax,
+            orientation="horizontal"
+        )
+
+        cb.outline.set_visible(False)
+        cb.ax.tick_params(length=0, labelsize=9)
+        cb.set_label("Average rentals / hour", fontsize=9)
+
+        # ── Legend ───────────────────────────────────
+        legend = [
+            Line2D([0], [0], color="#D1495B", lw=2,
+                   label="Weekday commute hours"),
+            # Line2D([0], [0], color="#E09F3E", lw=2,
+            #        label="Weekend leisure hours")
+        ]
+
+        fig.legend(
+            handles=legend,
+            loc="lower left",
+            bbox_to_anchor=(0.065, 0.065),
+            frameon=False,
+            fontsize=10
+        )
+
+        plt.savefig(
+            "weekly_demand_heatmap.svg",
+            bbox_inches="tight"
+        )
+        return mo.center(fig)
+
+
+    _()
     return
 
 
