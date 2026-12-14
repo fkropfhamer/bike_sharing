@@ -103,6 +103,8 @@ def _(mo):
 
 @app.cell(hide_code=True)
 def _(Patch, Rectangle, day_df, mo, plt, year_selector):
+    from matplotlib.lines import Line2D
+
     _MONTHS = [
         "Jan", "Feb", "Mar", "Apr", "May", "Jun",
         "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
@@ -129,7 +131,7 @@ def _(Patch, Rectangle, day_df, mo, plt, year_selector):
     _ax.set_yticks(range(12), labels=_MONTHS)
     _ax.set_xlabel("Day of Month", fontsize=12, labelpad=10)
     _ax.set_ylabel("Month", fontsize=12, labelpad=10)
-    _ax.set_title("Daily Rental Intensity by Month and Day", fontsize=15, fontweight="bold", pad=30)
+    _ax.set_title("Daily Rental Intensity by Month and Day", fontsize=15, fontweight="bold", pad=32)
     _ax.tick_params(axis="both", labelsize=11)
     _ax.spines[:].set_visible(False)
 
@@ -138,19 +140,37 @@ def _(Patch, Rectangle, day_df, mo, plt, year_selector):
     _ax.grid(which="minor", color="white", linewidth=1)
     _ax.tick_params(which="both", length=0)
 
+    # Mark all official holidays (holiday == 1) with a crisp white-outlined dot
+    _holidays = _data[_data["holiday"] == 1]
+    _ax.scatter(
+        _holidays["dteday"].dt.day - 1,
+        _holidays["mnth"] - 1,
+        s=42,
+        facecolor="white",
+        edgecolor="#1f2937",
+        linewidth=1.2,
+        zorder=6,
+    )
+
     if _year == 0:
-        _min_dt = _data.loc[_data["cnt"].idxmin(), "dteday"]
-        _max_dt = _data.loc[_data["cnt"].idxmax(), "dteday"]
         _highlights = [
-            (_min_dt.month, _min_dt.day, "quiet"),
-            (_max_dt.month, _max_dt.day, "busy"),
+            (1, 27, "quiet"),   # 2011 Low: Post-snowstorm freeze (431)
+            (7, 4, "busy"),     # 2011 High: July 4th casual surge (6,043)
+        ]
+    elif _year == 1:
+        _highlights = [
+            (10, 29, "quiet"),  # Hurricane Sandy (22)
+            (4, 22, "quiet"),   # Spring Rainstorm (1,027)
+            (9, 15, "busy"),    # Peak Saturday (8,714)
+            (3, 23, "busy"),    # Cherry Blossom Spike (8,362)
         ]
     else:
         _highlights = [
-            (10, 29, "quiet"),  # Hurricane Sandy (22 rentals)
-            (4, 22, "quiet"),   # Spring Rainstorm (1,027 rentals)
-            (9, 15, "busy"),    # Peak Saturday (8,714 rentals)
-            (3, 23, "busy"),    # Cherry Blossom Spike (8,362 rentals)
+            (10, 29, "quiet"),  # Hurricane Sandy (22)
+            (4, 22, "quiet"),   # Spring Rainstorm (1,027)
+            (9, 15, "busy"),    # Peak Saturday (8,714)
+            (3, 23, "busy"),    # Cherry Blossom Spike (8,362)
+            (7, 4, "busy"),     # July 4th casual surge (2011 peak)
         ]
 
     _QUIET_COLOR = "#d95f02"
@@ -167,16 +187,22 @@ def _(Patch, Rectangle, day_df, mo, plt, year_selector):
     _legend_items = [
         Patch(
             facecolor="none", edgecolor=_QUIET_COLOR, linewidth=2.5,
-            label="Unusually Quiet (Oct 29: Sandy, Apr 22: Storm)" if _year != 0 else "Quietest Day (2011)",
+            label="Unusually Quiet (Oct 29, Apr 22)" if _year != 0 else "Unusually Quiet (Jan 27)",
         ),
         Patch(
             facecolor="none", edgecolor=_BUSY_COLOR, linewidth=2.5,
-            label="Unusually Busy (Sep 15: Peak, Mar 23: Cherry Blossom)" if _year != 0 else "Busiest Day (2011)",
+            label="Unusually Busy (Sep 15, Mar 23, Jul 4)" if _year != 0 else "Unusually Busy (Jul 4)",
+        ),
+        Line2D(
+            [0], [0], marker="o", color="none",
+            markerfacecolor="white", markeredgecolor="#1f2937",
+            markeredgewidth=1.2, markersize=6.5,
+            label="Official Holiday (holiday = 1)",
         ),
     ]
     _ax.legend(
-        handles=_legend_items, loc="upper center", bbox_to_anchor=(0.5, 1.11),
-        ncol=2, frameon=False, fontsize=11,
+        handles=_legend_items, loc="upper center", bbox_to_anchor=(0.5, 1.12),
+        ncol=3, frameon=False, fontsize=10.5,
     )
 
     _cbar = _fig.colorbar(_image, ax=_ax, pad=0.02)
@@ -186,9 +212,9 @@ def _(Patch, Rectangle, day_df, mo, plt, year_selector):
 
     mo.vstack([
         mo.md(
-            "### Calendar Heatmap: Seasonal Rhythm & Highlighted Extremes\n"
-            "Months run top-to-bottom and days 1–31 run left-to-right on a `cividis` scale "
-            "(light grey marks non-existent calendar dates). Outlined boxes flag key anomalies."
+            "### Calendar Heatmap: Seasonal Waves, Holidays & Single-Day Shocks\n"
+            "Color encodes daily volume (`cividis`: navy = low, yellow = peak; grey = non-existent dates). "
+            "White dots mark **official holidays**, and outlined tiles mark extreme anomalies."
         ),
         year_selector,
         mo.center(_fig),
