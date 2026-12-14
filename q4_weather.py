@@ -131,13 +131,14 @@ def _(day, hour, pd):
 
 
 @app.cell
-def _(day, mo, pd, year):
+def _(days, mo, pd):
     # Raw daily correlations within each year: no rows removed, no SciPy dependency.
     # Pearson correlation of average ranks is Spearman, including tied observations.
     _rows = []
-    for _variable in ["temp", "atemp", "hum", "windspeed"]:
+    # rain_hours is the count of hourly weather codes 3 or 4 for each date, including zeros.
+    for _variable in ["temp", "atemp", "hum", "windspeed", "rain_hours"]:
         for _year in [2011, 2012]:
-            _pairs = day.loc[year == _year, [_variable, "cnt"]]
+            _pairs = days.loc[days["year"] == _year, [_variable, "cnt"]]
             _rows.append({"variable": _variable, "year": _year, "days": len(_pairs),
                           "Pearson r": _pairs[_variable].corr(_pairs["cnt"]),
                           "Spearman rho": _pairs[_variable].rank().corr(_pairs["cnt"].rank())})
@@ -218,7 +219,7 @@ def _(day, mo, year):
 
 
 @app.cell
-def _(YEAR_COLORS, day, mark_fridays, mo, pd, plt, year):
+def _(YEAR_COLORS, day, mark_fridays, mo, plt, year):
     # 17 Aug 2012: all 24 hourly felt temperatures are 0 °C while the measured temperature is 21–32 °C,
     # most likely a recording error. Only this felt-temperature plot leaves that reading out (NaN).
     # .mask() returns a copy, so day.csv and the raw tables above still contain it.
@@ -226,23 +227,15 @@ def _(YEAR_COLORS, day, mark_fridays, mo, pd, plt, year):
     _temps = {"temp": ("Measured temperature", -8 + 47 * day["temp"]),
               "atemp": ("Felt temperature", _felt)}
     _fig, _axes = plt.subplots(1, 2, figsize=(18, 9), sharex=True, sharey=True)
+    # Pearson and Spearman for temperature are presented in Q3, so this chart shows only the days.
     for _ax, (_variable, (_name, _values)) in zip(_axes, _temps.items()):
-        _stats = []
         for _y, _color in YEAR_COLORS.items():
-            # the plotted days of one year (dropna removes the left-out reading)
-            _pairs = pd.DataFrame({"x": _values, "cnt": day["cnt"]})[year == _y].dropna()
-            _ax.scatter(_pairs["x"], _pairs["cnt"], s=30,
+            # a NaN value (the left-out reading) is not drawn
+            _ax.scatter(_values[year == _y], day.loc[year == _y, "cnt"], s=30,
                         color=_color, alpha=0.6, linewidths=0, label=str(_y))
-            # same formulas as the raw table: Pearson r, and Spearman ρ = Pearson r of the ranks
-            _r = _pairs["x"].corr(_pairs["cnt"])
-            _rho = _pairs["x"].rank().corr(_pairs["cnt"].rank())
-            _stats.append(f"{_y}: r {_r:.2f}; ρ {_rho:.2f}")
         # Label the two days once on the left. Keep their symbols on the felt-temperature plot.
         _offsets = [(25, -69), (-67, 19)] if _variable == "temp" else None
         mark_fridays(_ax, _values, _offsets, fmt=" · {x:.1f}°C\n{:,.0f} rentals")
-        _ax.text(0.98, 0.04, "\n".join(_stats),
-                 transform=_ax.transAxes, ha="right", fontsize=17,
-                 bbox={"boxstyle": "round,pad=0.35", "facecolor": "white", "edgecolor": "#cccccc", "alpha": 0.9})
         _ax.set_title(_name, fontsize=20)
         _ax.set_xlabel("°C")
     _axes[0].set_ylabel("Rentals per day")
@@ -252,10 +245,8 @@ def _(YEAR_COLORS, day, mark_fridays, mo, pd, plt, year):
     plt.close(_fig)
     mo.vstack([
         mo.center(_fig).style({"max-width": "min(100%, calc((100vh - 180px) * 2))", "margin": "0 auto"}),
-        mo.md(f"Measured and felt temperature show similar rental patterns. Their correlation is r = {day['temp'].corr(day['atemp']):.2f}."),
+        mo.md("Measured and felt temperature show similar rental patterns."),
     ])
-
-    # order 5
     return
 
 
@@ -281,23 +272,21 @@ def _(day, mo, raw_weather_stats, year):
     # inside summer alone (season 3): does a warmer day still mean a busier day?
     _summer = {_y: _p.loc[_p["season"] == 3, "temp"].corr(_p.loc[_p["season"] == 3, "cnt"]) for _y, _p in day.groupby(year)}
     mo.md(f"""
-    #### **Interpretation and script · slide 1** (≈ 70 s)
+    #### **Interpretation and script · slide 1** (≈ 87 s)
 
-    *[Nhìn sang Sajid. 0,63 thuộc Q3. Khi tách năm, chỉ hai giá trị r ở góc dưới hình trái.]*
+    *[Nhìn sang Sajid. Rồi chỉ hình trái: trục ngang là nhiệt độ, trục dọc là lượt thuê mỗi ngày. Chỉ chấm xanh, chấm cam, rồi theo đám điểm từ trái sang phải.]*
 
-    Thank you, Sajid. Warmer days tended to be busier. Across both years, Pearson’s r was **zero point six three**.
+    Thank you, Sajid. Indeed, warmer days tend to be busier, and this graph supports his numbers.
 
-    Each dot represents one day. Within each year, the correlation is higher. **Zero point seven seven** in blue for twenty eleven, **zero point seven one** in orange for twenty twelve. Spearman gives similar results.
+    Each dot here represents one day. On the left, the horizontal axis shows the day’s temperature and the vertical axis its total rentals. Blue dots are twenty eleven, orange dots twenty twelve. As the days get warmer, the dots rise, up to around twenty to twenty-five degrees. On the hottest days, they flatten and even dip. The orange dots also sit higher, because twenty twelve was a much busier year.
 
-    *[Ở cùng mức nhiệt độ, chỉ từ các điểm xanh lên các điểm cam.]*
+    *[Chỉ sang hình phải khi nói felt temperature. Rồi về hình trái: gần 22°C, chỉ ô vuông tím 1/6 trước, rồi tam giác xanh ngọc 15/6.]*
 
-    Why? Twenty twelve was **less than a degree warmer** on average, but daily rentals rose **sixty-four percent**. At similar temperatures, orange dots often sit higher. That extra spread weakens the overall correlation.
+    When we look at the right side, which shows felt temperature, it tells the same story.
 
-    *[Về hình trái. Gần 22°C, chỉ ô vuông tím 1/6 trước, rồi tam giác xanh ngọc 15/6.]*
+    Now I want to point out two very interesting points near **twenty-two degrees**. Those are two Fridays, both in June twenty twelve. One had about **four thousand rentals**, the other nearly **eight thousand**. Which factor created such a massive difference?
 
-    Felt temperature looks similar. Now look near **twenty-two degrees**.
-
-    I found two Fridays there, both in June twenty twelve. One had about **four thousand rentals**, the other nearly **eight thousand**. What else was different?
+    I investigated further, one weather component at a time.
 
 
     **If asked** · Spearman’s ρ was {_t.loc[2011, 'Spearman rho']:.2f} in 2011 and {_t.loc[2012, 'Spearman rho']:.2f} in 2012. Daily rentals grew by {_mean[2012] / _mean[2011] - 1:.0%}. Within summer alone, Pearson’s r was {_summer[2011]:.2f} and {_summer[2012]:.2f}. The felt-temperature plot leaves out 17 August 2012: all 24 hourly felt values are 0 °C on a 21–32 °C day. The data file is unchanged.
@@ -360,8 +349,6 @@ def _(YEAR_COLORS, day, mark_fridays, mo, plt, raw_weather_stats, year):
         mo.center(_fig).style({"max-width": "min(100%, calc((100vh - 180px) * 4 / 3))", "margin": "0 auto"}),
         mo.md("Humidity alone does not separate busy from quiet days; humid days are often rainy days."),
     ])
-
-    # order 6
     return
 
 
@@ -372,11 +359,11 @@ def _(checks, day, days, mo, raw_weather_stats):
     _with_rain = {_y: _part["hum_pct"].corr(_part["rain_hours"]) for _y, _part in days.groupby("year")}
     _r = checks["Pearson r"]
     mo.md(f"""
-    #### **Interpretation and script · slide 2** (≈ 18 s)
+    #### **Interpretation and script · slide 2** (≈ 25 s)
 
     *[So ô vuông tím 76% với tam giác 59%. Sau đó chỉ từ dưới lên trong dải xám.]*
 
-    The quieter Friday was more humid. Were humid days generally quieter?
+    First, humidity. The quieter Friday was more humid. So you might ask: were humid days generally quieter? It turns out that’s not necessarily the case.
 
     Look up through the grey band. Similar humidity, very different rental counts. Both years show almost no correlation.
 
@@ -409,8 +396,6 @@ def _(YEAR_COLORS, day, mark_fridays, mo, plt, raw_weather_stats, year):
         mo.center(_fig).style({"max-width": "min(100%, calc((100vh - 180px) * 4 / 3))", "margin": "0 auto"}),
         mo.md("Weak negative association in both years: wind is at most a secondary signal."),
     ])
-
-    # order 7
     return
 
 
@@ -420,13 +405,11 @@ def _(checks, day, mo, raw_weather_stats):
     _by_month = (67 * day["windspeed"]).groupby(day["mnth"]).mean()
     _r = checks["Pearson r"]
     mo.md(f"""
-    #### **Interpretation and script · slide 3** (≈ 21 s)
+    #### **Interpretation and script · slide 3** (≈ 25 s)
 
     *[Chỉ tam giác 11,8 rồi ô vuông 15,9. Lướt qua toàn bộ các điểm và chỉ hai hệ số r.]*
 
-    The quieter Friday was also windier. Across all days, the downward trend is weak. Pearson’s r is **minus zero point two eight** in both years.
-
-    But **did it rain that Friday?**
+    Now comes the wind. The quieter Friday was also windier. Generally speaking, across all days, we can see a slight downward trend between wind speed and rental counts. Pearson’s r is **minus zero point two eight** in both years.
 
 
     **If asked:** mean wind is about {_by_month.loc[[2, 3, 4]].mean():.0f} in February–April and {_by_month.loc[[7, 8, 9]].mean():.0f} in July–September. The wind unit is not documented in the dataset, so only the direction and strength of the association are interpreted. Spearman’s ρ was {_w.loc[2011, 'Spearman rho']:.2f} and {_w.loc[2012, 'Spearman rho']:.2f}. For dry comparisons, Pearson’s r was {_r[('wind (dry comparison)', 2011)]:+.2f} and {_r[('wind (dry comparison)', 2012)]:+.2f}.
@@ -475,8 +458,6 @@ def _(day, days, hour, mark_fridays, mo, plt, year):
     _fig.tight_layout()
     plt.close(_fig)
     mo.center(_fig).style({"max-width": "min(100%, calc((100vh - 180px) * 4 / 3))", "margin": "0 auto"})
-
-    # order 8
     return
 
 
@@ -489,21 +470,19 @@ def _(day, days, hour, mist_check, mo, year):
     _misty = days[days["weathersit"] == 2]
     _m = mist_check["mean level"]
     mo.md(f"""
-    #### **Interpretation and script · slide 4** (≈ 49 s)
+    #### **Interpretation and script · slide 4** (≈ 69 s)
+
+    Now we take rain into account. You might wonder: did it rain a lot on that quieter Friday?
 
     *[Chỉ ô vuông tím 1/6 trong hộp cam ở giữa. So nét đen ở hai hộp cam còn lại.]*
 
-    The daily label says **mist or cloud**. That’s the middle orange box.
+    Based on the daily weather label, it was **mist or cloud**, which is the middle orange box.
 
-    Compare the other two orange boxes for twenty twelve. Median rentals went from about **six thousand four hundred** on clear days to **sixteen hundred** on days labelled rain or snow.
+    When we compare the other two orange boxes for twenty twelve, median rentals went from about **six thousand four hundred** on clear days to **sixteen hundred** on days labelled rain or snow.
 
-    *[Câu 21 / 300 ngày chỉ nói, không có trên hình. Khi nhắc hai thứ Sáu, chỉ tam giác 0 giờ rồi ô vuông 11 giờ.]*
+    *[Khi nhắc hai thứ Sáu, chỉ tam giác 0 giờ rồi ô vuông 11 giờ.]*
 
-    Only **twenty-one days** across both years had that label. But when I checked hour by hour, **three hundred days** had some rain or snow.
-
-    Our busier Friday had **no wet hours**. The one labelled misty had **eleven**.
-
-    So I grouped days by wet hours.
+    What we know from this graph is that our busier Friday had **no wet hours**, meaning no hour with rain or snow, while the quieter one had **eleven**. So it seems we’ve finally found the answer to the massive difference between these two days. To make sure, I grouped all days by their number of wet hours.
 
 
     **If asked:** on days without rainy hours, misty and clear days reach {_m[(2011, 2)]:.0f} and {_m[(2011, 1)]:.0f} % of the year's average day in 2011, {_m[(2012, 2)]:.0f} and {_m[(2012, 1)]:.0f} % in 2012. 2012 has only {((day['weathersit'] == 3) & (year == 2012)).sum()} rain/snow-labelled days (median {_median[(2012, 3)]:,.0f} against {_median[(2012, 1)]:,.0f}), so its box is uncertain. Code 4 (heavy rain/snow) never labels a whole day: it appears in only {len(_heavy)} single hours of hour.csv ({', '.join(f'{_d:%d %b %Y} {_h:02d}:00' for _d, _h in zip(_heavy['dteday'], _heavy['hr']))}), and those days carry the daily labels {', '.join(str(day.loc[day['dteday'] == _d, 'weathersit'].iloc[0]) for _d in _heavy['dteday'])}. The daily label and rentals had Spearman’s ρ of {_rho[2011]:.2f} and {_rho[2012]:.2f}. Of {len(_misty)} misty days, {(_misty['rain_hours'] > 0).sum()} included rain or snow. On 22 April the hourly records show {_apr22['rain_hours']} wet hours.
@@ -538,7 +517,7 @@ def _(day, hour, year):
 
 
 @app.cell
-def _(YEAR_COLORS, days, hour, mark_fridays, mo, pd, plt):
+def _(YEAR_COLORS, days, hour, mark_fridays, mo, pd, plt, raw_weather_stats):
     # The tail is sparse: in 2012 just one day had exactly 17 wet hours.
     _labels = ["0 (dry)", "1–2", "3–5", "6–9", "10+"]
     _bands = pd.cut(days["rain_hours"], [-1, 0, 2, 5, 9, 24], labels=_labels)
@@ -566,18 +545,23 @@ def _(YEAR_COLORS, days, hour, mark_fridays, mo, pd, plt):
     assert sorted(_wet) == list(range(_start, 24))
     april_before = _sundays[_sundays["hr"] < _start].groupby("dteday")["cnt"].sum()
     april_after = _sundays[_sundays["hr"] >= _start].groupby("dteday")["cnt"].sum()
-    # Each period has its own comparison with 15 and 29 April.
-    _before_change = april_before[_date] / april_before.drop(_date).mean() - 1
-    _after_change = april_after[_date] / april_after.drop(_date).mean() - 1
+    # The same weekday one week before and one week after, shown next to 22 April.
+    _near = days.set_index("dteday").loc[[_date - _week, _date + _week]]
 
     _fig, _ax = plt.subplots(figsize=(18, 8.5))
     _ink = "#172c42"
     _x = range(len(_labels))
     for _year, _color in YEAR_COLORS.items():
+        # One pair per day, including dry days. Only the line uses the five group averages.
+        _stats = raw_weather_stats.loc[("rain_hours", _year)]
+        _r = _stats["Pearson r"]
+        _rho = _stats["Spearman rho"]
+        _key = f"{_year} average     r = {_r:.2f}     ρ = {_rho:.2f}".replace("-", "−")
+
         _values = rain_means[_year]
         _offset = 25 if _year == 2012 else -23
         _ax.plot(_x, _values, color=_color, linewidth=4, marker="o", markersize=13,
-                 markeredgecolor="white", markeredgewidth=1.5, label=f"{_year} average")
+                 markeredgecolor="white", markeredgewidth=1.5, label=_key)
         for _i, _value in enumerate(_values):
             # Keep the last blue label clear of the April diamond.
             _label_xy = (-63, -13) if _year == 2011 and _i == 4 else (0, _offset)
@@ -590,20 +574,16 @@ def _(YEAR_COLORS, days, hour, mark_fridays, mo, pd, plt):
     # Q3's Sunday is one observation within the 2012 group at the right.
     _ax.scatter(_april_x, april_day["cnt"], s=220, marker="D", facecolor=_ink,
                 edgecolor="white", linewidth=1.5, zorder=5)
-    # Use the empty space below the lines for the two same-hour comparisons.
-    _ax.add_patch(plt.Rectangle((0.20, 190), 3.30, 1730, facecolor="#f2f6fa", edgecolor="#adc0cc"))
+    # Use the empty space below the lines: 22 April against the Sundays before and after.
+    _ax.add_patch(plt.Rectangle((0.20, 330), 3.30, 1290, facecolor="#f2f6fa", edgecolor="#adc0cc"))
     _ax.annotate("", xy=(_april_x, april_day["cnt"]), xytext=(3.50, april_day["cnt"]),
                  arrowprops={"arrowstyle": "->", "color": _ink, "lw": 2, "shrinkB": 12})
-    _time = f"{_start:02d}:00"
-    _ax.text(1.85, 1560, f"22 April 2012 (Q3)  ·  {april_day['cnt']:,} rentals  ·  {len(_wet)} wet hours from {_time}",
-             ha="center", va="center", fontsize=20, weight="bold", color=_ink)
-    _ax.vlines(1.85, 765, 1260, color="#adc0cc", linewidth=1.3)
-    for _xpos, _label, _change in [(0.8, "Before", _before_change), (2.43, "From", _after_change)]:
-        _ax.text(_xpos, 1010, f"{_label} {_time}", ha="center", va="center", fontsize=22, color=_ink)
-        _ax.text(_xpos + 0.65, 1010, f"{_change:+.0%}".replace("-", "−"), ha="center", va="center",
-                 fontsize=29, weight="bold", color="#aa3029" if _change < 0 else _ink)
-    _ax.text(1.85, 505, "Compared with the average for the same hours on 15 and 29 April",
-             ha="center", va="center", fontsize=18, color="#435c71")
+    _ax.text(1.85, 1255, f"22 April 2012 (Q3)  ·  {april_day['rain_hours']} wet hours  ·  {april_day['cnt']:,} rentals",
+             ha="center", va="center", fontsize=22, weight="bold", color=_ink)
+    _ax.text(1.85, 690, f"Sundays {(_date - _week).day} and {(_date + _week).day} April:  "
+             f"{_near['rain_hours'].iloc[0]} and {_near['rain_hours'].iloc[1]} wet hours  ·  "
+             f"{_near['cnt'].iloc[0]:,} and {_near['cnt'].iloc[1]:,} rentals",
+             ha="center", va="center", fontsize=20, color="#435c71")
     _ticks = [f"{_label}\n{rain_counts.loc[_label, 2011]} / {rain_counts.loc[_label, 2012]} days"
               for _label in _labels]
     _ax.set_xticks(_x, _ticks)
@@ -613,12 +593,11 @@ def _(YEAR_COLORS, days, hour, mark_fridays, mo, pd, plt):
     _ax.set(title="Days with 10+ wet hours averaged about half as many rentals as dry days",
             xlabel="Recorded hours of rain or snow per day    (day counts shown as 2011 / 2012)", ylabel="Rentals per day")
     _ax.grid(axis="x", visible=False)
-    _ax.legend(loc="upper right", frameon=False)
+    _ax.legend(loc="upper right", title="Pearson r and Spearman ρ use individual days",
+               title_fontsize=17, fontsize=18, edgecolor="#c8d3df", framealpha=1)
     _fig.tight_layout()
     plt.close(_fig)
     mo.center(_fig).style({"max-width": "min(100%, calc((100vh - 190px) * 2))", "margin": "0 auto"})
-
-    # order 9
     return (
         april_after,
         april_before,
@@ -654,32 +633,28 @@ def _(
     _dry = _warm.loc[_warm["rain_hours"] == 0, "cnt"]
     _wet = _warm.loc[_warm["rain_hours"] >= 10, "cnt"]
     mo.vstack([mo.md(f"""
-    #### **Interpretation and script · slide 5** (≈ 80 s)
+    #### **Interpretation and script · slide 5** (≈ 77 s)
 
-    *[Theo các chấm tròn trên đường cam từ 0 đến 10+ giờ, rồi so hai đầu đường xanh.]*
+    *[Chỉ trục ngang: 5 nhóm theo số giờ mưa. Rồi chỉ một chấm xanh và một chấm cam.]*
 
-    Follow the orange line from dry days to **ten or more wet hours**. Average rentals fall from six thousand to just over three thousand. That’s roughly half in both years.
+    Here are those groups, from dry days on the left to ten or more wet hours on the right. Each dot shows the average rentals per day in one group: blue for twenty eleven, orange for twenty twelve.
 
-    *[Số 49% / 45% chỉ nói, không có trên hình. Đây là phép so sánh riêng trong cùng năm và cùng dải nhiệt độ.]*
+    *[Theo đường cam từ trái sang phải, rồi chỉ đường xanh. Không đọc r và ρ trên chú giải; chỉ trả lời khi được hỏi.]*
 
-    Could those wet days simply have been colder? Compared with dry days in the same year and five-degree range, rentals were still **forty-nine percent lower** in twenty eleven and **forty-five percent lower** in twenty twelve.
+    In both years, the lines go down: days with more wet hours tended to have fewer rentals. In twenty twelve, the average falls from about **six thousand** on dry days to just over **three thousand** on the wettest days, roughly **half**.
 
-    *[Chỉ hình thoi dưới cùng ở nhóm 10+ giờ. Đây là Chủ nhật 22/4, khác với hai thứ Sáu.]*
+    *[Chỉ hình thoi dưới cùng ở nhóm 10+ giờ. Đây là Chủ nhật 22/4, khác với hai thứ Sáu. Rồi chỉ dòng dưới trong khung: hai Chủ nhật 15/4 và 29/4.]*
 
-    The diamond marks one day in that last group. Remember **April twenty-second** on Sajid’s heatmap? Just **one thousand and twenty-seven rentals** that Sunday.
-
-    **But was it quiet the whole day?**
-
-    *[Chỉ +16%, rồi -89%. So đúng từng khung giờ với trung bình của ngày 15/4 và 29/4.]*
-
-    Before seven that morning, rentals were **sixteen percent higher** than the average for those hours on the two neighbouring Sundays.
-
-    From seven onwards, **all seventeen hourly records showed rain or snow**. Compared with those same hours on the other Sundays, rentals were **eighty-nine percent lower**.
+    Now, back to a detail Sajid mentioned earlier. Remember **April twenty-second** on his heatmap? Just **one thousand and twenty-seven rentals** that Sunday. It had **seventeen wet hours**. The Sundays a week before and after had only zero and one wet hour, and over **six thousand rentals** each. That’s why this day stands out as so unusual.
 
 
     **The same hours on three Sundays** · Before 07:00 on 22 April there were {april_before[_date]:,} rentals, compared with {_before_avg:,.0f} on average on 15 and 29 April, or {april_before[_date] / _before_avg - 1:.0%} more. From 07:00 onwards there were {april_after[_date]:,} versus {_after_avg:,.0f}, or {1 - april_after[_date] / _after_avg:.0%} fewer. All three Sundays have 24 hourly records. The 22nd was also colder than the other two Sundays.
 
     **How to read the chart** · Each circle is a raw group mean. The diamond is one Sunday included in the 2012 mean, with all 24 hours recorded and {1 - april_day['cnt'] / rain_means.loc['10+', 2012]:.0%} fewer rentals than that group’s average.
+
+    **Why is Pearson’s r around −0.4 if rentals roughly halve?** The lines compare group averages. The drop of about half compares only the two ends of each line. The correlations use every day in that year, with its exact number of recorded wet hours and its rental count. Two dry days can have very different rental totals.
+
+    **Why are the correlations on slide 6 stronger?** Slide 5 compares daily totals. For the second check, I took the average of the same weekday one week earlier and one week later. I compared the difference in wet hours with the percentage change in rentals. This asks whether wetter days than usual were also quieter than usual.
 
     **Temperature check** · For each wet day, take the mean for dry days in its year and 5°C band. Compare the group’s mean with the average of these benchmarks. Each wet day counts once. This leaves other differences, such as day of the week, uncontrolled.
 
@@ -720,17 +695,11 @@ def _(days, largest_drops, mo):
     _users = ["casual", "registered"]
     _gap = 1 - _six.groupby(_keys)[_users].mean() / _dry.groupby(_keys)[_users].mean()
     mo.md(f"""
-    #### **Interpretation and script · slide 6** (≈ 56 s)
-
-    *[Chỉ dòng Q3 ở cuối slide. Quay lại tổng lượt thuê cả ngày. Xếp hạng theo phần trăm giảm.]*
-
-    Were other unusually quiet days wet too? I compared each day’s total with the average for the same weekday a week before and after.
-
-    About **one in eight** of those days had six or more wet hours. Among the twenty biggest percentage drops, **fifteen** had at least six wet hours.
+    #### **Interpretation and script · slide 6** (≈ 30 s)
 
     *[Lướt qua bảng. Nhìn khán giả khi quay lại ví dụ hai ngày thứ Sáu.]*
 
-    Temperature had the strongest correlation. Humidity and wind were much weaker. Wet days stood out among the biggest drops. We can’t tell how much was due to rain.
+    And from all this, we can conclude that temperature and rain are the two weather factors most closely linked to bike rentals. Humidity and wind were much weaker.
 
     So, back to our two Fridays. At **twenty-two degrees**, I’d still ask, **did it rain, and for how long?**
 
@@ -744,19 +713,15 @@ def _(days, largest_drops, mo):
 
 
 @app.cell
-def _():
-    return
-
-
-@app.cell
-def _(days, mo, pd):
-    # Pearson r and Spearman rho (Pearson r of the ranks) for every check used in the scripts.
+def _(days, pd):
+    # Compare wet hours and temperature using exactly the same reference days.
     # 1. each day against the same weekday one week before and after (ref_... columns of days)
     _compared = days["vs_weeks"].notna()
     _dry = days["dry_comparison"]
     _cool = days["ref_temp_c"] < 20
     _tests = {
         "rainy hours (all days)": ("rain_hours", _compared),
+        "temperature (all days)": ("temp_c", _compared),
         "temperature, cool weeks (dry comparison)": ("temp_c", _dry & _cool),
         "temperature, warm weeks (dry comparison)": ("temp_c", _dry & ~_cool),
         "humidity (all days)": ("hum_pct", _compared),
@@ -773,7 +738,11 @@ def _(days, mo, pd):
                           "Pearson r": _difference.corr(_part["vs_weeks"]),
                           "Spearman rho": _difference.rank().corr(_part["vs_weeks"].rank())})
     checks = pd.DataFrame(_rows).set_index(["check", "year"])
+    return (checks,)
 
+
+@app.cell
+def _(checks, days, mo, pd):
     # 2. temperature and rentals on days without any rainy hour, below and above 20 °C
     _no_rain = days[days["rain_hours"] == 0]
     _rows = []
@@ -799,7 +768,7 @@ def _(days, mo, pd):
         mo.md("**2. Temperature on days without rainy hours**"), mo.Html(temp_split.round(2).to_html()),
         mo.md("**3. Misty against clear days, both without rainy hours**"), mo.Html(mist_check.round(1).to_html()),
     ])
-    return checks, mist_check
+    return (mist_check,)
 
 
 if __name__ == "__main__":

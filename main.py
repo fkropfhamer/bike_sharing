@@ -129,13 +129,14 @@ def _(day, hour, year):
 
 
 @app.cell
-def _(day, pd, year):
+def _(days, pd):
     # Raw daily correlations within each year: no rows removed, no SciPy dependency.
     # Pearson correlation of average ranks is Spearman, including tied observations.
     _rows = []
-    for _variable in ["temp", "atemp", "hum", "windspeed"]:
+    # rain_hours is the count of hourly weather codes 3 or 4 for each date, including zeros.
+    for _variable in ["temp", "atemp", "hum", "windspeed", "rain_hours"]:
         for _year in [2011, 2012]:
-            _pairs = day.loc[year == _year, [_variable, "cnt"]]
+            _pairs = days.loc[days["year"] == _year, [_variable, "cnt"]]
             _rows.append({"variable": _variable, "year": _year, "days": len(_pairs),
                           "Pearson r": _pairs[_variable].corr(_pairs["cnt"]),
                           "Spearman rho": _pairs[_variable].rank().corr(_pairs["cnt"].rank())})
@@ -151,7 +152,7 @@ def _(day, mo, plt):
     # Cap the displayed width (as a share of the slide width) from the figure's rendered aspect ratio,
     # so the plot height stays within `fill` of the slide height on any screen size: no scrolling.
     # Cells without output get no slide. Slides: 1 title, 2 introduction, 3 dataset,
-    # 4–20 the plots marked "# order 1" to "# order 17", 21 conclusion.
+    # 4–20 the plots in cell order, 21 conclusion.
     SLIDE_COUNT = 21
 
     def slide_number(slide):
@@ -533,8 +534,6 @@ def _(day, fit_slide, plt):
     )
 
     fit_slide(_fig_yr, slide=4)
-
-    # order 1
     return
 
 
@@ -553,7 +552,7 @@ def _(mo):
 
 
 @app.cell(hide_code=True)
-def _(Patch, Rectangle, day, fit_slide, mo, plt, year_selector):
+def _(Line2D, Patch, Rectangle, day, fit_slide, mo, plt, year_selector):
     _MONTHS = [
         "Jan", "Feb", "Mar", "Apr", "May", "Jun",
         "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
@@ -580,7 +579,7 @@ def _(Patch, Rectangle, day, fit_slide, mo, plt, year_selector):
     _ax.set_yticks(range(12), labels=_MONTHS)
     _ax.set_xlabel("Day of Month", fontsize=12, labelpad=10)
     _ax.set_ylabel("Month", fontsize=12, labelpad=10)
-    _ax.set_title("Daily Rental Intensity by Month and Day", fontsize=15, fontweight="bold", pad=30)
+    _ax.set_title("Daily Rental Intensity by Month and Day", fontsize=15, fontweight="bold", pad=32)
     _ax.tick_params(axis="both", labelsize=11)
     _ax.spines[:].set_visible(False)
 
@@ -589,19 +588,37 @@ def _(Patch, Rectangle, day, fit_slide, mo, plt, year_selector):
     _ax.grid(which="minor", color="white", linewidth=1)
     _ax.tick_params(which="both", length=0)
 
+    # Mark all official holidays (holiday == 1) with a crisp white-outlined dot
+    _holidays = _data[_data["holiday"] == 1]
+    _ax.scatter(
+        _holidays["dteday"].dt.day - 1,
+        _holidays["mnth"] - 1,
+        s=42,
+        facecolor="white",
+        edgecolor="#1f2937",
+        linewidth=1.2,
+        zorder=6,
+    )
+
     if _year == 0:
-        _min_dt = _data.loc[_data["cnt"].idxmin(), "dteday"]
-        _max_dt = _data.loc[_data["cnt"].idxmax(), "dteday"]
         _highlights = [
-            (_min_dt.month, _min_dt.day, "quiet"),
-            (_max_dt.month, _max_dt.day, "busy"),
+            (1, 27, "quiet"),   # 2011 Low: Post-snowstorm freeze (431)
+            (7, 4, "busy"),     # 2011 High: July 4th casual surge (6,043)
+        ]
+    elif _year == 1:
+        _highlights = [
+            (10, 29, "quiet"),  # Hurricane Sandy (22)
+            (4, 22, "quiet"),   # Spring Rainstorm (1,027)
+            (9, 15, "busy"),    # Peak Saturday (8,714)
+            (3, 23, "busy"),    # Cherry Blossom Spike (8,362)
         ]
     else:
         _highlights = [
-            (10, 29, "quiet"),  # Hurricane Sandy (22 rentals)
-            (4, 22, "quiet"),   # Spring Rainstorm (1,027 rentals)
-            (9, 15, "busy"),    # Peak Saturday (8,714 rentals)
-            (3, 23, "busy"),    # Cherry Blossom Spike (8,362 rentals)
+            (10, 29, "quiet"),  # Hurricane Sandy (22)
+            (4, 22, "quiet"),   # Spring Rainstorm (1,027)
+            (9, 15, "busy"),    # Peak Saturday (8,714)
+            (3, 23, "busy"),    # Cherry Blossom Spike (8,362)
+            (7, 4, "busy"),     # July 4th casual surge (2011 peak)
         ]
 
     _QUIET_COLOR = "#d95f02"
@@ -618,16 +635,22 @@ def _(Patch, Rectangle, day, fit_slide, mo, plt, year_selector):
     _legend_items = [
         Patch(
             facecolor="none", edgecolor=_QUIET_COLOR, linewidth=2.5,
-            label="Unusually Quiet (Oct 29: Sandy, Apr 22: Storm)" if _year != 0 else "Quietest Day (2011)",
+            label="Unusually Quiet (Oct 29, Apr 22)" if _year != 0 else "Unusually Quiet (Jan 27)",
         ),
         Patch(
             facecolor="none", edgecolor=_BUSY_COLOR, linewidth=2.5,
-            label="Unusually Busy (Sep 15: Peak, Mar 23: Cherry Blossom)" if _year != 0 else "Busiest Day (2011)",
+            label="Unusually Busy (Sep 15, Mar 23, Jul 4)" if _year != 0 else "Unusually Busy (Jul 4)",
+        ),
+        Line2D(
+            [0], [0], marker="o", color="none",
+            markerfacecolor="white", markeredgecolor="#1f2937",
+            markeredgewidth=1.2, markersize=6.5,
+            label="Official Holiday (holiday = 1)",
         ),
     ]
     _ax.legend(
-        handles=_legend_items, loc="upper center", bbox_to_anchor=(0.5, 1.11),
-        ncol=2, frameon=False, fontsize=11,
+        handles=_legend_items, loc="upper center", bbox_to_anchor=(0.5, 1.12),
+        ncol=3, frameon=False, fontsize=10.5,
     )
 
     _cbar = _fig.colorbar(_image, ax=_ax, pad=0.02)
@@ -637,8 +660,8 @@ def _(Patch, Rectangle, day, fit_slide, mo, plt, year_selector):
     # Caption inside the figure, so it scales with the plot on the slide
     _fig.text(
         0.5, -0.02,
-        "Months run top-to-bottom and days 1–31 run left-to-right on a cividis scale "
-        "(light grey marks non-existent calendar dates). Outlined boxes flag key anomalies.",
+        "Color encodes daily volume (cividis: navy = low, yellow = peak; grey = non-existent dates). "
+        "White dots mark official holidays, and outlined tiles mark extreme anomalies.",
         ha="center", va="top", fontsize=12, color="#475569",
     )
 
@@ -646,8 +669,6 @@ def _(Patch, Rectangle, day, fit_slide, mo, plt, year_selector):
         year_selector,
         fit_slide(_fig, slide=5, fill=0.7),
     ])
-
-    # order 2
     return
 
 
@@ -741,8 +762,6 @@ def _(day, fit_slide, group_dropdown, mo, plt):
         group_dropdown,
         fit_slide(_fig, slide=6, fill=0.7),
     ])
-
-    # order 3
     return
 
 
@@ -872,13 +891,11 @@ def _(fit_slide, monthly_cnt_mean, plt):
     )
 
     fit_slide(_fig_mnth, slide=7)
-
-    # order 4
     return
 
 
 @app.cell
-def _(WEATHER_STYLE, YEAR_COLORS, day, fit_slide, mark_fridays, pd, plt, year):
+def _(WEATHER_STYLE, YEAR_COLORS, day, fit_slide, mark_fridays, plt, year):
     with plt.rc_context(WEATHER_STYLE):
         # 17 Aug 2012: all 24 hourly felt temperatures are 0 °C while the measured temperature is 21–32 °C,
         # most likely a recording error. Only this felt-temperature plot leaves that reading out (NaN).
@@ -887,36 +904,26 @@ def _(WEATHER_STYLE, YEAR_COLORS, day, fit_slide, mark_fridays, pd, plt, year):
         _temps = {"temp": ("Measured temperature", -8 + 47 * day["temp"]),
                   "atemp": ("Felt temperature", _felt)}
         _fig, _axes = plt.subplots(1, 2, figsize=(18, 9), sharex=True, sharey=True)
+        # Pearson and Spearman for temperature are presented in Q3, so this chart shows only the days.
         for _ax, (_variable, (_name, _values)) in zip(_axes, _temps.items()):
-            _stats = []
             for _y, _color in YEAR_COLORS.items():
-                # the plotted days of one year (dropna removes the left-out reading)
-                _pairs = pd.DataFrame({"x": _values, "cnt": day["cnt"]})[year == _y].dropna()
-                _ax.scatter(_pairs["x"], _pairs["cnt"], s=30,
+                # a NaN value (the left-out reading) is not drawn
+                _ax.scatter(_values[year == _y], day.loc[year == _y, "cnt"], s=30,
                             color=_color, alpha=0.6, linewidths=0, label=str(_y))
-                # same formulas as the raw table: Pearson r, and Spearman ρ = Pearson r of the ranks
-                _r = _pairs["x"].corr(_pairs["cnt"])
-                _rho = _pairs["x"].rank().corr(_pairs["cnt"].rank())
-                _stats.append(f"{_y}: r {_r:.2f}; ρ {_rho:.2f}")
             # Label the two days once on the left. Keep their symbols on the felt-temperature plot.
             _offsets = [(25, -69), (-67, 19)] if _variable == "temp" else None
             mark_fridays(_ax, _values, _offsets, fmt=" · {x:.1f}°C\n{:,.0f} rentals")
-            _ax.text(0.98, 0.04, "\n".join(_stats),
-                     transform=_ax.transAxes, ha="right", fontsize=17,
-                     bbox={"boxstyle": "round,pad=0.35", "facecolor": "white", "edgecolor": "#cccccc", "alpha": 0.9})
             _ax.set_title(_name, fontsize=20)
             _ax.set_xlabel("°C")
         _axes[0].set_ylabel("Rentals per day")
         _axes[0].legend(loc="upper left", markerscale=2)
         _fig.suptitle("Warmer days tend to be busier, but the relationship bends")
         # Caption inside the figure, so it scales with the plot on the slide
-        _fig.text(0.5, 0.01, f"Measured and felt temperature show similar rental patterns. Their correlation is r = {day['temp'].corr(day['atemp']):.2f}.",
+        _fig.text(0.5, 0.01, "Measured and felt temperature show similar rental patterns.",
                   ha="center", va="bottom", fontsize=20)
         _fig.tight_layout(rect=(0, 0.05, 1, 1))
         _out = fit_slide(_fig, slide=8)
     _out
-
-    # order 5
     return
 
 
@@ -956,8 +963,6 @@ def _(
         _fig.tight_layout(rect=(0, 0.05, 1, 1))
         _out = fit_slide(_fig, slide=9)
     _out
-
-    # order 6
     return
 
 
@@ -994,8 +999,6 @@ def _(
         _fig.tight_layout(rect=(0, 0.05, 1, 1))
         _out = fit_slide(_fig, slide=10)
     _out
-
-    # order 7
     return
 
 
@@ -1041,13 +1044,21 @@ def _(WEATHER_STYLE, day, days, fit_slide, hour, mark_fridays, plt, year):
         _fig.tight_layout()
         _out = fit_slide(_fig, slide=11)
     _out
-
-    # order 8
     return
 
 
 @app.cell
-def _(WEATHER_STYLE, YEAR_COLORS, days, fit_slide, hour, mark_fridays, pd, plt):
+def _(
+    WEATHER_STYLE,
+    YEAR_COLORS,
+    days,
+    fit_slide,
+    hour,
+    mark_fridays,
+    pd,
+    plt,
+    raw_weather_stats,
+):
     with plt.rc_context(WEATHER_STYLE):
         # The tail is sparse: in 2012 just one day had exactly 17 wet hours.
         _labels = ["0 (dry)", "1–2", "3–5", "6–9", "10+"]
@@ -1058,7 +1069,7 @@ def _(WEATHER_STYLE, YEAR_COLORS, days, fit_slide, hour, mark_fridays, pd, plt):
         _april_day = days.loc[days["dteday"] == "2012-04-22"].iloc[0]
         _april_x = _bands.cat.codes.loc[_april_day.name]
 
-        # Split all three Sundays at the first wet record on 22 April.
+        # All three Sundays have 24 hourly records; 22 April is wet from its first wet hour to midnight.
         _date = _april_day["dteday"]
         _week = pd.Timedelta(days=7)
         _sundays = hour[hour["dteday"].isin([_date - _week, _date, _date + _week])]
@@ -1066,20 +1077,23 @@ def _(WEATHER_STYLE, YEAR_COLORS, days, fit_slide, hour, mark_fridays, pd, plt):
         _start = _wet.min()
         assert len(_sundays) == 72 and _sundays.groupby("dteday")["hr"].nunique().min() == 24
         assert sorted(_wet) == list(range(_start, 24))
-        _april_before = _sundays[_sundays["hr"] < _start].groupby("dteday")["cnt"].sum()
-        _april_after = _sundays[_sundays["hr"] >= _start].groupby("dteday")["cnt"].sum()
-        # Each period has its own comparison with 15 and 29 April.
-        _before_change = _april_before[_date] / _april_before.drop(_date).mean() - 1
-        _after_change = _april_after[_date] / _april_after.drop(_date).mean() - 1
+        # The same weekday one week before and one week after, shown next to 22 April.
+        _near = days.set_index("dteday").loc[[_date - _week, _date + _week]]
 
         _fig, _ax = plt.subplots(figsize=(18, 8.5))
         _ink = "#172c42"
         _x = range(len(_labels))
         for _year, _color in YEAR_COLORS.items():
+            # One pair per day, including dry days. Only the line uses the five group averages.
+            _stats = raw_weather_stats.loc[("rain_hours", _year)]
+            _r = _stats["Pearson r"]
+            _rho = _stats["Spearman rho"]
+            _key = f"{_year} average     r = {_r:.2f}     ρ = {_rho:.2f}".replace("-", "−")
+
             _values = _rain_means[_year]
             _offset = 25 if _year == 2012 else -23
             _ax.plot(_x, _values, color=_color, linewidth=4, marker="o", markersize=13,
-                     markeredgecolor="white", markeredgewidth=1.5, label=f"{_year} average")
+                     markeredgecolor="white", markeredgewidth=1.5, label=_key)
             for _i, _value in enumerate(_values):
                 # Keep the last blue label clear of the April diamond.
                 _label_xy = (-63, -13) if _year == 2011 and _i == 4 else (0, _offset)
@@ -1092,20 +1106,16 @@ def _(WEATHER_STYLE, YEAR_COLORS, days, fit_slide, hour, mark_fridays, pd, plt):
         # Q3's Sunday is one observation within the 2012 group at the right.
         _ax.scatter(_april_x, _april_day["cnt"], s=220, marker="D", facecolor=_ink,
                     edgecolor="white", linewidth=1.5, zorder=5)
-        # Use the empty space below the lines for the two same-hour comparisons.
-        _ax.add_patch(plt.Rectangle((0.20, 190), 3.30, 1730, facecolor="#f2f6fa", edgecolor="#adc0cc"))
+        # Use the empty space below the lines: 22 April against the Sundays before and after.
+        _ax.add_patch(plt.Rectangle((0.20, 330), 3.30, 1290, facecolor="#f2f6fa", edgecolor="#adc0cc"))
         _ax.annotate("", xy=(_april_x, _april_day["cnt"]), xytext=(3.50, _april_day["cnt"]),
                      arrowprops={"arrowstyle": "->", "color": _ink, "lw": 2, "shrinkB": 12})
-        _time = f"{_start:02d}:00"
-        _ax.text(1.85, 1560, f"22 April 2012 (Q3)  ·  {_april_day['cnt']:,} rentals  ·  {len(_wet)} wet hours from {_time}",
-                 ha="center", va="center", fontsize=20, weight="bold", color=_ink)
-        _ax.vlines(1.85, 765, 1260, color="#adc0cc", linewidth=1.3)
-        for _xpos, _label, _change in [(0.8, "Before", _before_change), (2.43, "From", _after_change)]:
-            _ax.text(_xpos, 1010, f"{_label} {_time}", ha="center", va="center", fontsize=22, color=_ink)
-            _ax.text(_xpos + 0.65, 1010, f"{_change:+.0%}".replace("-", "−"), ha="center", va="center",
-                     fontsize=29, weight="bold", color="#aa3029" if _change < 0 else _ink)
-        _ax.text(1.85, 505, "Compared with the average for the same hours on 15 and 29 April",
-                 ha="center", va="center", fontsize=18, color="#435c71")
+        _ax.text(1.85, 1255, f"22 April 2012 (Q3)  ·  {_april_day['rain_hours']} wet hours  ·  {_april_day['cnt']:,} rentals",
+                 ha="center", va="center", fontsize=22, weight="bold", color=_ink)
+        _ax.text(1.85, 690, f"Sundays {(_date - _week).day} and {(_date + _week).day} April:  "
+                 f"{_near['rain_hours'].iloc[0]} and {_near['rain_hours'].iloc[1]} wet hours  ·  "
+                 f"{_near['cnt'].iloc[0]:,} and {_near['cnt'].iloc[1]:,} rentals",
+                 ha="center", va="center", fontsize=20, color="#435c71")
         _ticks = [f"{_label}\n{_rain_counts.loc[_label, 2011]} / {_rain_counts.loc[_label, 2012]} days"
                   for _label in _labels]
         _ax.set_xticks(_x, _ticks)
@@ -1115,12 +1125,11 @@ def _(WEATHER_STYLE, YEAR_COLORS, days, fit_slide, hour, mark_fridays, pd, plt):
         _ax.set(title="Days with 10+ wet hours averaged about half as many rentals as dry days",
                 xlabel="Recorded hours of rain or snow per day    (day counts shown as 2011 / 2012)", ylabel="Rentals per day")
         _ax.grid(axis="x", visible=False)
-        _ax.legend(loc="upper right", frameon=False)
+        _ax.legend(loc="upper right", title="Pearson r and Spearman ρ use individual days",
+                   title_fontsize=17, fontsize=18, edgecolor="#c8d3df", framealpha=1)
         _fig.tight_layout()
         _out = fit_slide(_fig, slide=12)
     _out
-
-    # order 9
     return
 
 
@@ -1307,8 +1316,6 @@ def _(day, fit_slide, plt):
     )
 
     fit_slide(_fig_weekday, slide=13)
-
-    # order 10
     return
 
 
@@ -1343,8 +1350,6 @@ def _(casual_color, day, fit_slide, pd, plt, registered_color, yearly_user_sum):
     _ax.legend()
     plt.tight_layout()
     fit_slide(_fig, slide=14)
-
-    # order 11
     return
 
 
@@ -1364,8 +1369,6 @@ def _(casual_color, fit_slide, plt, registered_color, weekday_user_mean):
     _ax.set_title('Mean weekday usage by user group')
 
     fit_slide(_fig, slide=15)
-
-    # order 12
     return
 
 
@@ -1379,8 +1382,6 @@ def _(plot_weekly_heatmap):
         svg_name="weekly_demand_heatmap.svg",
         slide=16,
     )
-
-    # order 13
     return
 
 
@@ -1583,8 +1584,6 @@ def _(fit_slide, hourly_cnt_by_workingday, plt):
     )
 
     fit_slide(_fig_hr, slide=17)
-
-    # order 14
     return
 
 
@@ -1598,8 +1597,6 @@ def _(plot_weekly_heatmap):
         svg_name="weekly_demand_heatmap_casual.svg",
         slide=18,
     )
-
-    # order 15
     return
 
 
@@ -1613,8 +1610,6 @@ def _(plot_weekly_heatmap):
         svg_name="weekly_demand_heatmap_registered.svg",
         slide=19,
     )
-
-    # order 16
     return
 
 
@@ -1632,8 +1627,6 @@ def _(fit_slide, hourly_user_mean, plt):
     _ax_hr.grid(color='gray', linestyle='--', linewidth=0.5)
     plt.legend()
     fit_slide(_fig_hr, slide=20)
-
-    # order 17
     return
 
 

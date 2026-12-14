@@ -226,8 +226,6 @@ def _(data_day, mo, plt):
     )
 
     mo.center(fig_yr)
-
-    # order 1
     return
 
 
@@ -458,8 +456,6 @@ def _(mnth_data_2011, mnth_data_2012, mo, plt):
     )
 
     mo.center(fig_mnth)
-
-    # order 4
     return (month_name,)
 
 
@@ -860,8 +856,6 @@ def _(data_day, mo, plt):
     )
 
     mo.center(fig_weekday)
-
-    # order 10
     return
 
 
@@ -1092,8 +1086,6 @@ def _(data_hr, mo, plt):
     )
 
     mo.center(fig_hr)
-
-    # order 14
     return
 
 
@@ -1308,8 +1300,6 @@ def _(FancyBboxPatch, Line2D, Normalize, ScalarMappable, data_hr, mo, np, plt):
     )
 
     mo.center(fig)
-
-    # order 13
     return
 
 
