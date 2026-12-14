@@ -78,9 +78,6 @@ def _(mo, pd):
 def _(day, hour, year):
     # ── Shared aggregations ──────────────────────
 
-    # Mean daily rentals per month; columns are yr (0 = 2011, 1 = 2012), index is mnth 1–12
-    monthly_cnt_mean = day.groupby(["yr", "mnth"])["cnt"].mean().unstack("yr")
-
     # Mean hourly rentals per hour; columns are workingday (0 / 1), index is hr 0–23
     hourly_cnt_by_workingday = (
         hour.groupby(["workingday", "hr"])["cnt"]
@@ -107,7 +104,6 @@ def _(day, hour, year):
         days,
         hourly_cnt_by_workingday,
         hourly_user_mean,
-        monthly_cnt_mean,
         weekday_user_mean,
         weekly_hourly_mean,
         yearly_user_sum,
@@ -131,7 +127,7 @@ def _(days, pd):
 
 
 @app.cell
-def _(day, mo, plt):
+def _(mo, plt):
     # The year lines, boxplots, heatmap gradient and two accents come from question_1.py.
     YEAR_COLORS = {2011: "#9299a3", 2012: "#1e293b"}
     registered_color = "#1e293b"
@@ -143,7 +139,7 @@ def _(day, mo, plt):
     )
 
     # Keep the existing layout file. Cells 11 and 13 carry the two Q3 speaker notes.
-    SLIDE_COUNT = 22
+    SLIDE_COUNT = 21
 
     def slide_number(slide):
         return mo.Html(
@@ -198,24 +194,6 @@ def _(day, mo, plt):
             flierprops=dict(marker="o", markerfacecolor="#94a3b8", markeredgecolor="none", markersize=4),
         )
 
-    # Use the same symbols for the two Fridays across all five Q4 charts.
-    def mark_fridays(ax, x, offsets=None, values=None, fmt=" · {:,.0f}"):
-        fridays = [("2012-06-01", "s", "#D1495B"), ("2012-06-15", "^", "#E09F3E")]
-        for n, (date, shape, colour) in enumerate(fridays):
-            i = day.index[day["dteday"] == date][0]
-            xy = (x.loc[i], day.loc[i, "cnt"])
-            ax.scatter(*xy, marker=shape, s=300 if shape == "s" else 400,
-                       color=colour, edgecolor="white", linewidth=2.3, zorder=8)
-            if offsets is not None:
-                dx, dy = offsets[n]
-                value = day.loc[i, "cnt"] if values is None else values.loc[i]
-                label = f"{day.loc[i, 'dteday'].day} Jun" + fmt.format(value, x=x.loc[i])
-                ax.annotate(label, xy, xytext=(dx, dy), textcoords="offset points",
-                            ha="left" if dx > 0 else "right", va="center",
-                            color="#1e293b", fontsize=15, weight="bold", zorder=7,
-                            bbox=dict(boxstyle="round,pad=0.28", fc="white", ec=colour, lw=1.8),
-                            arrowprops=dict(arrowstyle="-", color=colour, lw=2, shrinkB=7))
-
     return (
         YEAR_COLORS,
         box_style,
@@ -223,7 +201,6 @@ def _(day, mo, plt):
         chart_title,
         clean_axes,
         fit_slide,
-        mark_fridays,
         registered_color,
         slate_ocean,
         text_slide,
@@ -682,131 +659,26 @@ def _(day, mo, text_slide):
 
 
 @app.cell
-def _(fit_slide, monthly_cnt_mean, plt):
+def _(day):
+    # Use the same symbols for the two Fridays across all five Q4 charts.
+    def mark_fridays(ax, x, offsets=None, values=None, fmt=" · {:,.0f}"):
+        fridays = [("2012-06-01", "s", "#D1495B"), ("2012-06-15", "^", "#E09F3E")]
+        for n, (date, shape, colour) in enumerate(fridays):
+            i = day.index[day["dteday"] == date][0]
+            xy = (x.loc[i], day.loc[i, "cnt"])
+            ax.scatter(*xy, marker=shape, s=300 if shape == "s" else 400,
+                       color=colour, edgecolor="white", linewidth=2.3, zorder=8)
+            if offsets is not None:
+                dx, dy = offsets[n]
+                value = day.loc[i, "cnt"] if values is None else values.loc[i]
+                label = f"{day.loc[i, 'dteday'].day} Jun" + fmt.format(value, x=x.loc[i])
+                ax.annotate(label, xy, xytext=(dx, dy), textcoords="offset points",
+                            ha="left" if dx > 0 else "right", va="center",
+                            color="#1e293b", fontsize=15, weight="bold", zorder=7,
+                            bbox=dict(boxstyle="round,pad=0.28", fc="white", ec=colour, lw=1.8),
+                            arrowprops=dict(arrowstyle="-", color=colour, lw=2, shrinkB=7))
 
-    _fig_mnth, _ax_mnth = plt.subplots(figsize=(18, 9))
-
-    _month_name = [
-        "Jan", "Feb", "Mar", "Apr", "May", "Jun",
-        "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"
-    ]
-
-    # ── Year 2011 ──────────────────────────────
-
-    _ax_mnth.plot(
-        range(1, 13),
-        monthly_cnt_mean[0],
-        color="#9299a3",
-        linestyle="--",
-        linewidth=3,
-        marker="o",
-        markersize=7,
-        markeredgecolor="white",
-        markeredgewidth=1.2,
-        label="2011"
-    )
-
-    # ── Year 2012 ──────────────────────────────
-
-    _ax_mnth.plot(
-        range(1, 13),
-        monthly_cnt_mean[1],
-        color="#1e293b",
-        linestyle="-",
-        linewidth=3,
-        marker="o",
-        markersize=7,
-        markeredgecolor="white",
-        markeredgewidth=1.2,
-        label="2012"
-    )
-
-    # ── Fill  ─────────────────────────────
-    _ax_mnth.fill_between(
-        range(1, 13),
-        monthly_cnt_mean[0].reindex(range(1, 13)),
-        monthly_cnt_mean[1].reindex(range(1, 13)),
-        color="#94a3b8",
-        alpha=0.15,
-        linewidth=0,
-        zorder=0
-    )
-
-    # ── Clean axes ─────────────────────────────
-
-    _ax_mnth.spines[:].set_visible(False)
-
-    _ax_mnth.set_xlim(0.7, 12.3)
-    _ax_mnth.set_ylim(bottom=0)
-
-    _ax_mnth.set_xticks(range(1, 13))
-    _ax_mnth.set_xticklabels(_month_name)
-
-    _ax_mnth.set_ylabel(
-        "Average daily rentals",
-        fontsize=18,
-        labelpad=20
-    )
-
-    _ax_mnth.tick_params(
-        axis="both",
-        labelsize=16,
-        length=0,
-        pad=10
-    )
-
-    # Format thousands
-    _ax_mnth.yaxis.set_major_formatter(
-        plt.matplotlib.ticker.StrMethodFormatter("{x:,.0f}")
-    )
-
-    # ── Horizontal gridlines ───────────────────
-
-    _ax_mnth.set_axisbelow(True)
-
-    _ax_mnth.grid(
-        axis="y",
-        color="#94a3b8",
-        linewidth=0.7,
-        alpha=0.25
-    )
-
-    # ── Title and subtitle ─────────────────────
-
-    _fig_mnth.text(
-        0.10, 0.94,
-        "Monthly rental demand by year",
-        fontsize=28,
-        fontweight="bold"
-    )
-
-    _fig_mnth.text(
-        0.10, 0.895,
-        "Comparison of seasonal demand patterns in 2011 and 2012",
-        fontsize=15,
-        color="#64748b"
-    )
-
-    # ── Legend ─────────────────────────────────
-
-    _ax_mnth.legend(
-        loc="upper right",
-        fontsize=16,
-        frameon=False,
-        ncol=2,
-        handlelength=3
-    )
-
-    # ── Layout ─────────────────────────────────
-
-    _fig_mnth.subplots_adjust(
-        left=0.10,
-        right=0.98,
-        top=0.82,
-        bottom=0.10
-    )
-
-    fit_slide(_fig_mnth, slide=8)
+    return (mark_fridays,)
 
 
 @app.cell
@@ -830,7 +702,7 @@ def _(YEAR_COLORS, chart_title, clean_axes, day, fit_slide, mark_fridays, plt, y
         clean_axes(_ax)
     _axes[0].set_ylabel("Rentals per day")
     _axes[0].legend(loc="upper left", frameon=False, fontsize=15, markerscale=2)
-    fit_slide(_fig, slide=9)
+    fit_slide(_fig, slide=8)
 
 
 @app.cell
@@ -866,7 +738,7 @@ def _(YEAR_COLORS, chart_title, clean_axes, day, fit_slide, mark_fridays, plt, r
     weather_scatter(
         "hum", 100 * day["hum"], "Daily humidity alone shows little consistent trend",
         "Busy and quiet days overlap across a wide range of humidity levels.",
-        "Relative humidity (%)", [(75, 58), (-195, -58)], " · {:.0f}%", slide=10,
+        "Relative humidity (%)", [(75, 58), (-195, -58)], " · {:.0f}%", slide=9,
     )
     return (weather_scatter,)
 
@@ -876,7 +748,7 @@ def _(day, weather_scatter):
     weather_scatter(
         "windspeed", 67 * day["windspeed"], "Windier days tend to have fewer rentals",
         "The negative association is weak in both years.",
-        "Wind speed (source value × 67, unit undocumented)", [(210, 35), (77, 47)], " · {:.1f}", slide=11,
+        "Wind speed (source value × 67, unit undocumented)", [(210, 35), (77, 47)], " · {:.1f}", slide=10,
     )
 
 
@@ -908,7 +780,7 @@ def _(box_style, chart_title, clean_axes, day, days, fit_slide, hour, mark_frida
         _ax.scatter([], [], marker="s", s=180, facecolor=_face, edgecolor=_edge, label=str(_y))
     _ax.legend(loc="upper right", frameon=False, fontsize=16)
     clean_axes(_ax)
-    fit_slide(_fig, slide=12)
+    fit_slide(_fig, slide=11)
 
 
 @app.cell
@@ -977,7 +849,7 @@ def _(YEAR_COLORS, chart_title, clean_axes, days, fit_slide, hour, mark_fridays,
             xlabel="Recorded hours of rain or snow per day", ylabel="Rentals per day")
     clean_axes(_ax)
     _ax.legend(loc="upper right", frameon=False, fontsize=16)
-    fit_slide(_fig, slide=13)
+    fit_slide(_fig, slide=12)
     return april_after, april_before, april_day, matched_gap, rain_counts, rain_means
 
 
@@ -1163,7 +1035,7 @@ def _(day, fit_slide, plt):
         bottom=0.19
     )
 
-    fit_slide(_fig_weekday, slide=14)
+    fit_slide(_fig_weekday, slide=13)
 
 
 @app.cell
@@ -1187,7 +1059,7 @@ def _(casual_color, chart_title, clean_axes, fit_slide, pd, plt, registered_colo
     _ax.set_ylim(0, 100)
     clean_axes(_ax)
     _ax.legend(loc="lower left", bbox_to_anchor=(0, 1.01), ncol=2, frameon=False, fontsize=15)
-    fit_slide(_fig, slide=15)
+    fit_slide(_fig, slide=14)
 
 
 @app.cell
@@ -1204,7 +1076,7 @@ def _(casual_color, chart_title, clean_axes, fit_slide, np, plt, registered_colo
     _ax.set_ylabel("Average daily rentals")
     clean_axes(_ax)
     _ax.legend(loc="lower left", bbox_to_anchor=(0, 1.01), ncol=2, frameon=False, fontsize=15)
-    fit_slide(_fig, slide=16)
+    fit_slide(_fig, slide=15)
 
 
 @app.cell
@@ -1215,7 +1087,7 @@ def _(plot_weekly_heatmap):
         commute=True,
         leisure=True,
         svg_name="weekly_demand_heatmap.svg",
-        slide=17,
+        slide=16,
     )
 
 
@@ -1417,7 +1289,7 @@ def _(fit_slide, hourly_cnt_by_workingday, plt):
         bottom=0.26
     )
 
-    fit_slide(_fig_hr, slide=18)
+    fit_slide(_fig_hr, slide=17)
 
 
 @app.cell
@@ -1428,7 +1300,7 @@ def _(plot_weekly_heatmap):
         commute=False,
         leisure=True,
         svg_name="weekly_demand_heatmap_casual.svg",
-        slide=19,
+        slide=18,
     )
 
 
@@ -1440,7 +1312,7 @@ def _(plot_weekly_heatmap):
         commute=True,
         leisure=False,
         svg_name="weekly_demand_heatmap_registered.svg",
-        slide=20,
+        slide=19,
     )
 
 
@@ -1460,32 +1332,34 @@ def _(casual_color, chart_title, clean_axes, fit_slide, hourly_user_mean, plt, r
     _ax.set_ylim(bottom=0)
     clean_axes(_ax, ticks=15)
     _ax.legend(loc="upper left", frameon=False, fontsize=16, ncol=2)
-    fit_slide(_fig, slide=21)
+    fit_slide(_fig, slide=20)
 
 
 @app.cell(hide_code=True)
 def _(day, days, hour, mo, text_slide, year):
-    # Every number on this slide is computed from the data shown in the plots
+    # Exact ratios behind the approximate descriptions in the conclusion.
     _mean = day.groupby(year)["cnt"].mean()
+    _growth = _mean.loc[2012] / _mean.loc[2011] - 1
     _busy = day.groupby("mnth")["cnt"].mean()
     _busy = _busy[_busy >= 5000].index      # months averaging at least 5,000 rentals per day
     assert list(_busy) == list(range(_busy.min(), _busy.max() + 1)), "high-demand months are not contiguous"
     _month = lambda m: day.loc[day["mnth"] == m, "dteday"].iloc[0].strftime("%B")
     _work = hour[hour["workingday"] == 1].groupby("hr")["cnt"].mean()
-    _casual_share = day.groupby("workingday")["casual"].sum() / day.groupby("workingday")["cnt"].sum()
+    _weekend = day[day["weekday"].isin([0, 6])]
+    _weekend_share = _weekend["registered"].sum() / _weekend["cnt"].sum()
     _registered_share = day["registered"].sum() / day["cnt"].sum()
     # mean rentals on days with 10+ wet hours relative to dry days (0 wet hours), per year
     _dry = days[days["rain_hours"] == 0].groupby("year")["cnt"].mean()
     _wet_ratio = days[days["rain_hours"] >= 10].groupby("year")["cnt"].mean() / _dry
     _low, _high = day.loc[day["cnt"].idxmin()], day.loc[day["cnt"].idxmax()]
     text_slide("Conclusion", mo.md(f"""
-        - **Growth:** +~ 50% rentals per day in 2012 vs 2011
+        - **Average daily rentals** rose by approximately two-thirds from 2011 to 2012.
         - **Season:** busiest from {_month(_busy.min())} to {_month(_busy.max())}
         - **Time of day:** working days peak at {_work.loc[:12].idxmax():02d}:00 and {_work.loc[13:].idxmax():02d}:00, other days at midday
-        - **Riders:** Ratio 4:1 registered: casual users; casual users mainly occupy the weekend usage, registered users mainly occupy the non-working days.
+        - **Registered riders** accounted for about four in five rentals overall and roughly two in three on weekends.
         - **Weather:** temperature matters most (r = {day["temp"].corr(day["cnt"]):.2f}); rain shows correlation but not as strong as temperature; humidity, windspeed barely shows any link to bike rentals.
         - **Most extreme days:** {_low["cnt"]:,} rentals (Hurricane Sandy, {_low["dteday"].day} {_low["dteday"]:%b %Y}) to {_high["cnt"]:,} ({_high["dteday"].day} {_high["dteday"]:%b %Y})
-    """), 22)
+    """), 21)
 
 
 if __name__ == "__main__":
