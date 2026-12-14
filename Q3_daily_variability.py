@@ -101,7 +101,7 @@ def _(mo):
     return (year_selector,)
 
 
-@app.cell(hide_code=True)
+@app.cell
 def _(Patch, Rectangle, day_df, mo, plt, year_selector):
     from matplotlib.lines import Line2D
 
@@ -219,6 +219,7 @@ def _(Patch, Rectangle, day_df, mo, plt, year_selector):
         year_selector,
         mo.center(_fig),
     ])
+    # april 22: minh`s turn to explain the cause for anormality
 
 
 @app.cell(hide_code=True)
@@ -437,135 +438,129 @@ def _(mo):
     """)
 
 
-@app.cell(hide_code=True)
-def _(day_df, mo, plt):
-    _r_temp = day_df["cnt"].corr(day_df["temp"])
-    _r_atemp = day_df["cnt"].corr(day_df["atemp"])
-    _r_hum = day_df["cnt"].corr(day_df["hum"])
-    _r_wind = day_df["cnt"].corr(day_df["windspeed"])
+@app.cell(disabled=True)
+def _():
+    # _temp_c = day_df["temp"] * 47 - 8
+    # _cnt = day_df["cnt"]
 
-    _temp_c = day_df["temp"] * 47 - 8
-    _cnt = day_df["cnt"]
+    # _r_pearson = float(_temp_c.corr(_cnt, method="pearson"))
+    # _rho_spearman = float(_temp_c.corr(_cnt, method="spearman"))
 
-    _WEATHER_COLORS = {1: "#4b78a8", 2: "#d95f02", 3: "#1f2937"}
-    _WEATHER_LABELS = {
-        1: "1: Clear / Few Clouds",
-        2: "2: Mist / Cloudy",
-        3: "3: Light Snow / Rain",
-    }
+    # _fig, _ax = plt.subplots(figsize=(12, 5.2))
 
-    _fig, _ax = plt.subplots(figsize=(12, 5.5))
+    # _ax.scatter(
+    #     _temp_c,
+    #     _cnt,
+    #     color="#4b78a8",
+    #     alpha=0.65,
+    #     edgecolors="white",
+    #     linewidth=0.5,
+    #     s=50,
+    #     zorder=3,
+    # )
 
-    for _w in [1, 2, 3]:
-        _mask = day_df["weathersit"] == _w
-        _ax.scatter(
-            _temp_c[_mask],
-            _cnt[_mask],
-            color=_WEATHER_COLORS[_w],
-            label=_WEATHER_LABELS[_w],
-            alpha=0.68,
-            edgecolors="white",
-            linewidth=0.5,
-            s=48,
-            zorder=3,
-        )
+    # _min_idx = _cnt.idxmin()
+    # _max_idx = _cnt.idxmax()
 
-    _min_row = day_df.loc[_cnt.idxmin()]
-    _max_row = day_df.loc[_cnt.idxmax()]
+    # _min_date = day_df.loc[_min_idx, "dteday"].strftime("%Y-%m-%d")
+    # _max_date = day_df.loc[_max_idx, "dteday"].strftime("%Y-%m-%d")
 
-    _min_date = _min_row["dteday"].strftime("%Y-%m-%d")
-    _max_date = _max_row["dteday"].strftime("%Y-%m-%d")
+    # _min_cnt = int(day_df.loc[_min_idx, "cnt"])
+    # _max_cnt = int(day_df.loc[_max_idx, "cnt"])
 
-    _min_temp_c = _min_row["temp"] * 47 - 8
-    _max_temp_c = _max_row["temp"] * 47 - 8
+    # _min_t = float(_temp_c.loc[_min_idx])
+    # _max_t = float(_temp_c.loc[_max_idx])
 
-    _ax.annotate(
-        f"Lowest: {_min_date} ({int(_min_row['cnt'])} rides)",
-        xy=(_min_temp_c, _min_row["cnt"]),
-        xytext=(_min_temp_c + 2.5, _min_row["cnt"] + 900),
-        arrowprops=dict(arrowstyle="->", color="#1f2937", lw=1.2),
-        fontsize=10,
-        fontweight="bold",
-        color="#1f2937",
-        zorder=4,
-    )
-    _ax.annotate(
-        f"Highest: {_max_date} ({int(_max_row['cnt']):,} rides)",
-        xy=(_max_temp_c, _max_row["cnt"]),
-        xytext=(_max_temp_c - 13.5, _max_row["cnt"] - 350),
-        arrowprops=dict(arrowstyle="->", color="#1f2937", lw=1.2),
-        fontsize=10,
-        fontweight="bold",
-        color="#1f2937",
-        zorder=4,
-    )
+    # _ax.annotate(
+    #     f"Min: {_min_date} ({_min_cnt:,})",
+    #     xy=(_min_t, _min_cnt),
+    #     xytext=(_min_t + 2.0, _min_cnt + 1100),
+    #     arrowprops=dict(arrowstyle="->", color="#1f2937", lw=1.2),
+    #     fontsize=10,
+    #     fontweight="bold",
+    #     color="#1f2937",
+    #     zorder=4,
+    # )
+    # _ax.annotate(
+    #     f"Max: {_max_date} ({_max_cnt:,})",
+    #     xy=(_max_t, _max_cnt),
+    #     xytext=(_max_t - 13.0, _max_cnt - 300),
+    #     arrowprops=dict(arrowstyle="->", color="#1f2937", lw=1.2),
+    #     fontsize=10,
+    #     fontweight="bold",
+    #     color="#1f2937",
+    #     zorder=4,
+    # )
 
-    _ax.set_xlabel("Temperature [°C]", fontsize=12, labelpad=10)
-    _ax.set_ylabel("Daily Total Bike Rentals", fontsize=12, labelpad=10)
-    _ax.set_title(
-        "Daily Rentals vs. Temperature & Weather (Bridge to Q4)",
-        fontsize=14, fontweight="bold", pad=14,
-    )
-    _ax.spines[["top", "right"]].set_visible(False)
-    _ax.tick_params(axis="both", labelsize=11)
-    _ax.set_axisbelow(True)
-    _ax.grid(color="gray", linestyle="--", linewidth=0.5, alpha=0.4)
-    _ax.legend(frameon=False, fontsize=10.5, loc="upper left")
-    _fig.tight_layout(pad=1.5)
-    plt.close(_fig)
+    # _ax.set_xlabel("Temperature [°C] (temp × 47 − 8)", fontsize=12, labelpad=10)
+    # _ax.set_ylabel("Daily Total Bike Rentals", fontsize=12, labelpad=10)
+    # _ax.set_title(
+    #     f"Daily Rentals vs. Temperature  |  Pearson r = {_r_pearson:.2f}, Spearman ρ = {_rho_spearman:.2f}",
+    #     fontsize=13.5,
+    #     fontweight="bold",
+    #     pad=14,
+    # )
+    # _ax.spines[["top", "right"]].set_visible(False)
+    # _ax.tick_params(axis="both", labelsize=11)
+    # _ax.set_axisbelow(True)
+    # _ax.grid(axis="y", color="gray", linestyle="--", linewidth=0.5, alpha=0.4)
+    # _fig.tight_layout(pad=1.5)
+    # plt.close(_fig)
 
-    mo.vstack([
-        mo.md(
-            f"### Pearson Correlation & Bridge to Q4\n"
-            f"**Temperature (`temp`)** is the strongest linear driver ($r = {_r_temp:.2f}$; "
-            f"`atemp` $r = {_r_atemp:.2f}$), while **windspeed** ($r = {_r_wind:.2f}$) and "
-            f"**humidity** ($r = {_r_hum:.2f}$) show weak linear links. Severe weather (`weathersit = 3`) "
-            f"pulls demand sharply downward—handing off directly to **Question 4**."
-        ),
-        mo.center(_fig),
-    ])
+    # mo.vstack([
+    #     mo.md(
+    #         f"### Temperature & Daily Demand\n"
+    #         f"Warmer temperatures strongly drive higher daily rentals (**Pearson $r = {_r_pearson:.2f}$**, "
+    #         f"**Spearman $\\rho = {_rho_spearman:.2f}$**), before leveling off slightly above ~30 °C."
+    #     ),
+    #     mo.center(_fig),
+    # ])
+    return
 
 
-@app.cell(hide_code=True)
+@app.cell(disabled=True, hide_code=True)
 def _(mo):
     mo.md(r"""
-    ### Pearson Correlation & Key Takeaways
+    a### Speaker Script: Temperature Correlation & Handoff to Minh
 
-        We measured the **Pearson correlation coefficient ($r$)** between daily total bike rentals and the main continuous weather variables. **Temperature (`temp`)** shows a strong positive linear correlation of **$r = 0.63$** (`atemp` **$r = 0.63$**), driving much of the seasonal rise before flattening slightly above ~30 °C. Meanwhile, **windspeed** ($r = -0.23$) and **humidity** ($r = -0.10$) show weak linear correlations on their own, yet coloring by **weather situation (`weathersit`)** reveals clear vertical separation:
+    > Finally, to quantify how strongly temperature drives the seasonal wave we saw earlier, we plotted daily rentals against temperature in degrees Celsius using the standard `temp × 47 − 8` scale and calculated two complementary correlation metrics.
+    aa
+    > First is the **Pearson correlation coefficient**, which comes out to $r = 0.63$. Exact calculation-wise, Pearson takes the sample covariance of temperature and daily rentals and divides it by the product of their standard deviations:
 
-    1. **Clear / Few Clouds (`weathersit = 1`, blue):** Clusters along the upper edge of demand, including the all-time high on **Sep 15, 2012 (8,714 rentals)**.
-    2. **Mist / Cloudy (`weathersit = 2`, orange):** Shifts lower across most temperature bands.
-    3. **Light Snow / Rain (`weathersit = 3`, dark grey):** Drops sharply regardless of temperature, including **Oct 29, 2012 (22 rentals)** during Hurricane Sandy.
+    $$r = \frac{\sum_{i=1}^{n} (x_i - \bar{x})(y_i - \bar{y})}{\sqrt{\sum_{i=1}^{n} (x_i - \bar{x})^2 \sum_{i=1}^{n} (y_i - \bar{y})^2}}$$
 
-        Together, **year-over-year growth (2011 to 2012)**, **day type and rider mix**, and **asymmetric downward weather shocks** explain why wide vertical spread remains at similar temperatures.
+    > Because it uses the raw centered values $(x_i - \bar{x})$ and $(y_i - \bar{y})$, it specifically captures the strength of the straight-line upward relationship.
+
+    > Second, because the scatter plot starts to flatten slightly above 30 °C—where extreme heat stops adding extra demand—we also computed the **Spearman rank correlation**, which comes out to $\rho = 0.62$. Spearman replaces the raw values with their ranks $R(x_i)$ and $R(y_i)$ and applies the exact same Pearson formula to those ranks:
+
+    $$\rho = \frac{\sum_{i=1}^{n} (R(x_i) - \overline{R(x)})(R(y_i) - \overline{R(y)})}{\sqrt{\sum_{i=1}^{n} (R(x_i) - \overline{R(x)})^2 \sum_{i=1}^{n} (R(y_i) - \overline{R(y)})^2}}$$
+
+    > Seeing $r = 0.63$ and $\rho = 0.62$ sit nearly identically confirms that the positive temperature trend is robust and monotonic—not distorted by single-day extremes.
+
+    > So here we have established the Pearson ($r = 0.63$) and Spearman ($\rho = 0.62$) trend driven by temperature. Notice, though, that wide vertical spread still remains at the same temperature—so I will now hand over to **Minh**, who will take this further and explain the other driving conditions.
     """)
 
 
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
-    ### Speaker Script: Pearson Correlation
+    ### Speaker Script: Temperature Correlation & Handoff to Minh
 
+    > Finally, to quantify how strongly temperature drives the seasonal wave we saw earlier, we plotted daily rentals (`cnt`) against temperature (`temp_c`, computed as `temp × 47 − 8`) and calculated two complementary correlation metrics.
 
-        We measured the Pearson correlation coefficient ($r$) between daily total bike rentals and the main continuous weather variables in the dataset. First, temperature (`temp`) shows a strong positive linear correlation of $r = 0.63$, and feels-like temperature (`atemp`) tracks almost identically at $r = 0.63$. In practical terms, warmer temperatures explain a large share of the macro rise from winter lows into spring and summer peaks across the scatter plot. Notice also that at the very top end of temperature—around 30 degrees Celsius and above—the upward climb starts to level off slightly, suggesting that extreme heat stops adding extra demand once conditions become uncomfortable.
+    > First is the **Pearson correlation coefficient**, which comes out to $r = 0.63$. In plain terms, it is the covariance between `temp_c` and `cnt` divided by the product of their standard deviations:
 
-        By contrast, the other continuous weather variables show much weaker linear relationships on a daily aggregate level. Windspeed has a weak negative correlation of $r = -0.23$, and humidity sits at $r = -0.10$. Looking at those numbers in isolation, someone might assume weather beyond temperature barely matters—but plotting the points colored by categorical weather situation (`weathersit`) tells a very different story.
+    $$r = \frac{\operatorname{cov}(\text{temp\_c}, \text{cnt})}{\operatorname{sd}(\text{temp\_c})\,\operatorname{sd}(\text{cnt})}$$
 
-        Look at how the three weather categories separate vertically even at the exact same temperature:
-    1. Clear and partly cloudy days (`weathersit = 1`, in blue) sit along the upper edge of the cloud, including our all-time peak on September 15, 2012, with 8,714 rentals at a mild, comfortable temperature.
-    2. Mist and overcast days (`weathersit = 2`, in orange) shift noticeably lower across almost every temperature band.
-    3. Light snow and rain days (`weathersit = 3`, in dark grey) sit near the bottom of the chart regardless of how warm the air is—including October 29, 2012, during Hurricane Sandy, where rentals collapsed to just 22 rides at around 9 degrees Celsius.
+    > Because it uses the actual `temp_c` and `cnt` values directly, it measures how tightly the data follows a straight upward line.
 
-        This brings together everything we found in Question 3. First, year-over-year growth between 2011 and 2012 accounts for the wide vertical band of blue points at similar temperatures—2012 sits higher than 2011 across the entire temperature range. Second, day type and rider mix explain why warm weekends and holidays spike higher than weekdays. Third, downward shocks are asymmetric: bad weather causes sudden, steep drops, while upward peaks are bounded by system capacity and daylight.
-    """)
+    > Second, because the scatter plot starts to flatten slightly above 30 °C—where extreme heat stops adding extra demand—we also computed the **Spearman rank correlation**, which comes out to $\rho = 0.62$. It applies the exact same formula to the **ranks** of `temp_c` and `cnt`:
 
+    $$\rho = \frac{\operatorname{cov}(\operatorname{rank}(\text{temp\_c}), \operatorname{rank}(\text{cnt}))}{\operatorname{sd}(\operatorname{rank}(\text{temp\_c}))\,\operatorname{sd}(\operatorname{rank}(\text{cnt}))}$$
 
-@app.cell(hide_code=True)
-def _(mo):
-    mo.md(r"""
-    ### Transition to Question 4
+    > Rank correlation checks whether higher `temp_c` generally pairs with higher `cnt`—even if the curve bends slightly—without letting extreme days distort the number.
 
-    We have mapped *how much* daily rentals vary and *which* days stand out as unusually quiet or busy—showing that temperature tracks closely with overall volume while extreme weather and special days create sharp departures. Next, **Ming** will take us deeper into **Question 4** to unpack how specific weather conditions shape rental demand.
+    > Seeing $r = 0.63$ and $\rho = 0.62$ sit nearly identically confirms that the temperature trend is strong and consistent. Notice, though, that wide vertical spread still remains at the same temperature—so I will now hand over to **Minh**, who will take this further and explain the other driving conditions.
     """)
 
 
