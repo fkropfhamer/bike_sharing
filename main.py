@@ -34,7 +34,7 @@ def _(mo, text_slide):
     text_slide("What drives bike-sharing demand?", mo.md(r"""
         <span style="font-size:23px;color:#64748b">Capital Bikeshare, Washington D.C. · 2011–2012</span>
 
-        Presenters: *[add names]*
+        Presenters: Bach, Fabian, Minh, Saji
     """), 1, cover=True)
 
 
